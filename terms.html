@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terms & Conditions | MARUTIE Astro Vastu Solution</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.policy-section{margin-bottom:48px}
+.policy-section h2{font-family:var(--serif);font-size:26px;font-weight:400;color:var(--dark);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(201,169,110,0.2)}
+.policy-section p{font-size:15px;color:var(--text2);line-height:1.8;margin-bottom:12px;font-weight:300}
+.policy-section ul{padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.policy-section ul li{font-size:15px;color:var(--text2);line-height:1.7;font-weight:300}
+.policy-section strong{color:var(--text);font-weight:500}
+</style>
+</head>
+<body>
+<nav id="mainNav">
+  <div class="nav-inner">
+    <a href="../index.html" class="logo">
+      <div class="logo-mark">M</div>
+      <div class="logo-text"><span>MARUTIE</span><span>Astro Vastu Solution</span></div>
+    </a>
+    <div class="nav-links">
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#services">Services</a>
+      <a href="shop.html">Shop</a>
+      <a href="../index.html#booking">Book</a>
+      <a href="../index.html#contact">Contact</a>
+      <a href="#" class="nav-cta" onclick="openModal(event,'login')">Sign In</a>
+    </div>
+    <button class="nav-hamburger" id="hamburger" onclick="toggleMobileNav()"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <h1>Terms &amp; <em>Conditions</em></h1>
+  <p>Please read these terms carefully before using our services.</p>
+</div>
+
+<section style="padding:80px 5%;background:var(--white)">
+  <div class="section-inner" style="max-width:800px">
+    <div style="font-size:12px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:40px">Last Updated: June 2025</div>
+
+    <div class="policy-section">
+      <h2>1. Acceptance of Terms</h2>
+      <p>By accessing and using the MARUTIE Astro Vastu Solution website and services, you accept and agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our services.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>2. Services Description</h2>
+      <p>MARUTIE Astro Vastu Solution, operated by Amit V. Pancholi, provides the following services:</p>
+      <ul>
+        <li>Astrology consultations and Kundli analysis</li>
+        <li>Vastu Shastra consultations for residential and commercial spaces</li>
+        <li>Numerology readings and guidance</li>
+        <li>Reiki healing and energy balancing sessions</li>
+        <li>Crystal healing therapies</li>
+        <li>Color therapy consultations</li>
+        <li>Karmakand Vidhi (sacred Vedic rituals)</li>
+        <li>Occult guidance and esoteric consultation</li>
+        <li>Sale of spiritual products through our online shop</li>
+      </ul>
+    </div>
+
+    <div class="policy-section">
+      <h2>3. Disclaimer of Results</h2>
+      <p>Astrology, Vastu, Numerology, and related spiritual services are based on ancient Indian knowledge systems and are provided for guidance, insight, and personal reflection purposes only. MARUTIE Astro Vastu Solution does not guarantee specific outcomes, life events, or results from consultations.</p>
+      <p>Our services are not a substitute for professional medical, legal, financial, or psychological advice. Clients are encouraged to use our guidance as one of many tools for decision-making.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>4. Appointment Booking</h2>
+      <p>When booking a consultation appointment:</p>
+      <ul>
+        <li>Appointments are subject to availability and confirmation by Amit V. Pancholi</li>
+        <li>Please provide accurate birth details (date, time, and place of birth) for astrological services</li>
+        <li>Cancellations must be made at least 24 hours before the scheduled appointment</li>
+        <li>Late arrivals may result in a shortened session without a refund for the missed time</li>
+        <li>MARUTIE reserves the right to reschedule appointments due to unforeseen circumstances</li>
+      </ul>
+    </div>
+
+    <div class="policy-section">
+      <h2>5. Payment Terms</h2>
+      <p>All payments for services and products are processed securely. By making a payment, you agree that:</p>
+      <ul>
+        <li>All fees are non-refundable unless stated otherwise in our refund policy</li>
+        <li>Prices are listed in Indian Rupees (₹) and are subject to change without notice</li>
+        <li>You are responsible for all applicable taxes</li>
+        <li>Payment must be completed before consultation sessions begin</li>
+      </ul>
+    </div>
+
+    <div class="policy-section">
+      <h2>6. Refund Policy</h2>
+      <p><strong>Consultations:</strong> Consultation fees are non-refundable once the session has commenced. In cases of technical failure or our inability to provide the service, a full refund or rescheduling will be offered.</p>
+      <p><strong>Products:</strong> Physical products may be returned within 7 days of delivery if received in damaged condition, with photographic proof. Crystals and spiritual items are non-returnable once energetically activated or used.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>7. Intellectual Property</h2>
+      <p>All content on the MARUTIE Astro Vastu Solution website — including text, images, graphics, logos, and consultation reports — is the property of Amit V. Pancholi and is protected by copyright laws. You may not reproduce, distribute, or create derivative works without express written permission.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>8. User Accounts</h2>
+      <p>When you create an account with us, you are responsible for:</p>
+      <ul>
+        <li>Maintaining the confidentiality of your account credentials</li>
+        <li>All activities that occur under your account</li>
+        <li>Providing accurate and truthful information</li>
+        <li>Notifying us immediately of any unauthorized use of your account</li>
+      </ul>
+      <p>We reserve the right to terminate accounts that violate these terms or are used fraudulently.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>9. Limitation of Liability</h2>
+      <p>MARUTIE Astro Vastu Solution and Amit V. Pancholi shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of our services, regardless of the cause of action or the theory of liability.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>10. Governing Law</h2>
+      <p>These Terms and Conditions shall be governed by and construed in accordance with the laws of India. Any disputes arising under these terms shall be subject to the exclusive jurisdiction of the courts in Gujarat, India.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>11. Changes to Terms</h2>
+      <p>We reserve the right to modify these Terms and Conditions at any time. Changes will be effective immediately upon posting to the website. Your continued use of our services following any changes constitutes your acceptance of the revised terms.</p>
+    </div>
+
+    <div class="policy-section">
+      <h2>12. Contact Information</h2>
+      <p>For questions about these Terms and Conditions, please contact:</p>
+      <div style="background:var(--off-white);padding:24px;border-left:3px solid var(--gold);margin-top:16px">
+        <strong style="font-family:var(--serif);font-size:18px;display:block;margin-bottom:8px">Amit V. Pancholi</strong>
+        <p>MARUTIE Astro Vastu Solution</p>
+        <p>📞 <a href="tel:+919825566497" style="color:var(--gold);text-decoration:none">+91 98255 66497</a></p>
+        <p>📍 Gujarat, India</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <a href="../index.html" class="logo">
+      <div class="logo-mark">M</div>
+      <div class="logo-text"><span style="color:rgba(255,255,255,0.8)">MARUTIE</span><span>Astro Vastu Solution</span></div>
+    </a>
+    <div class="footer-links">
+      <a href="../index.html">Home</a><a href="shop.html">Shop</a>
+      <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+    </div>
+    <div class="footer-copy">© 2025 MARUTIE Astro Vastu Solution. Amit V. Pancholi.</div>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 class="modal-title">Welcome Back</h2>
+    <p class="modal-sub">Sign in to your account.</p>
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="modal-tab" onclick="switchTab('register')">Create Account</button>
+    </div>
+    <div class="modal-form active" id="loginForm">
+      <div class="modal-input-group"><label>Email</label><input type="email" id="loginEmail" placeholder="your@email.com"></div>
+      <div class="modal-input-group"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+      <button class="modal-btn" onclick="handleLogin()">Sign In</button>
+    </div>
+    <div class="modal-form" id="registerForm">
+      <div class="modal-input-group"><label>Name</label><input type="text" id="regName" placeholder="Your Name"></div>
+      <div class="modal-input-group"><label>Email</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
+      <div class="modal-input-group"><label>Password</label><input type="password" id="regPass" placeholder="Min 6 characters"></div>
+      <button class="modal-btn" onclick="handleRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+<div class="notif" id="notif"></div>
+<script src="../js/main.js"></script>
+</body>
+</html>

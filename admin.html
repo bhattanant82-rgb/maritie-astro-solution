@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Console | MARUTIE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-dark: #111111;
+  --bg-sidebar: #18181b;
+  --bg-main: #f8fafc;
+  --white: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-light: #94a3b8;
+  --border: #e2e8f0;
+  --border-dark: #27272a;
+  --primary: #0f172a;
+  --success: #10b981;
+  --success-bg: #ecfdf5;
+  --danger: #ef4444;
+  --danger-bg: #fef2f2;
+  --warning: #f59e0b;
+  --warning-bg: #fffbeb;
+  --blue: #3b82f6;
+  --blue-bg: #eff6ff;
+  --purple: #8b5cf6;
+  --purple-bg: #f5f3ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+body { background: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar { width: 260px; background: var(--bg-sidebar); color: var(--text-light); display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; }
+.brand { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border-dark); }
+.brand-text { font-weight: 700; color: var(--white); font-size: 16px; letter-spacing: 1px; display: flex; flex-direction: column; }
+.brand-sub { font-size: 9px; color: var(--text-muted); letter-spacing: 2px; font-weight: 600; }
+.status-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 10px var(--success); }
+
+.nav-group { padding: 20px 0 10px; }
+.nav-label { padding: 0 24px; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; }
+.nav-item { padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 500; color: var(--text-light); text-decoration: none; border-left: 3px solid transparent; }
+.nav-item-left { display: flex; align-items: center; gap: 12px; }
+.nav-item svg { width: 16px; height: 16px; opacity: 0.7; }
+.nav-item:hover { background: rgba(255,255,255,0.03); color: var(--white); }
+.nav-item.active { background: rgba(255,255,255,0.05); color: var(--white); border-left-color: var(--white); }
+.nav-badge { background: rgba(255,255,255,0.1); color: var(--white); font-size: 10px; padding: 2px 6px; border-radius: 4px; }
+
+.sidebar-bottom { margin-top: auto; padding: 20px 24px; border-top: 1px solid var(--border-dark); display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--purple); color: var(--white); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+.user-info { display: flex; flex-direction: column; }
+.user-name { color: var(--white); font-size: 13px; font-weight: 500; }
+.user-role { color: var(--text-muted); font-size: 11px; }
+
+/* MAIN CONTENT */
+.main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { height: 64px; background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+.breadcrumb { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+.breadcrumb strong { color: var(--text-main); }
+.top-actions { display: flex; align-items: center; gap: 16px; }
+.time-display { font-size: 13px; font-weight: 500; color: var(--text-muted); background: var(--bg-main); padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border); }
+.icon-btn { width: 32px; height: 32px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-main); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+.icon-btn:hover { background: var(--border); color: var(--text-main); }
+.icon-btn svg { width: 16px; height: 16px; }
+
+.content { flex: 1; overflow-y: auto; padding: 32px; }
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* PAGE HEADER */
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.page-title { font-size: 20px; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--text-muted); }
+.btn-group { display: flex; gap: 12px; }
+.btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; border: none; font-family: inherit; }
+.btn-outline { background: var(--white); border: 1px solid var(--border); color: var(--text-main); }
+.btn-outline:hover { background: var(--bg-main); }
+.btn-dark { background: var(--primary); color: var(--white); }
+.btn-dark:hover { background: #000; }
+
+/* STATS GRID */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 32px; }
+.stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 20px; border-top: 3px solid transparent; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.stat-card.c-green { border-top-color: var(--success); }
+.stat-card.c-blue { border-top-color: var(--blue); }
+.stat-card.c-orange { border-top-color: var(--warning); }
+.stat-card.c-purple { border-top-color: var(--purple); }
+.stat-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.c-green .stat-icon { background: var(--success-bg); color: var(--success); }
+.c-blue .stat-icon { background: var(--blue-bg); color: var(--blue); }
+.c-orange .stat-icon { background: var(--warning-bg); color: var(--warning); }
+.c-purple .stat-icon { background: var(--purple-bg); color: var(--purple); }
+.stat-icon svg { width: 16px; height: 16px; }
+.stat-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.stat-val { font-size: 24px; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+.stat-sub { font-size: 12px; color: var(--text-light); }
+.stat-sub span { color: var(--success); font-weight: 500; }
+
+/* DSS SECTION */
+.section-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.badge-live { background: var(--blue-bg); color: var(--blue); font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+.dss-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 32px; }
+.dss-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.dss-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 13px; font-weight: 600; color: var(--text-main); }
+.dss-header svg { width: 16px; height: 16px; margin-right: 8px; color: var(--warning); vertical-align: middle; }
+.dss-header .c-blue svg { color: var(--blue); }
+.dss-header .c-green svg { color: var(--success); }
+
+/* TABLES / LISTS */
+.table-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.table-header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.table-header-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 12px 24px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); background: var(--bg-main); }
+td { padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg-main); }
+
+/* PRODUCT LIST STYLES */
+.prod-cell { display: flex; align-items: center; gap: 16px; }
+.prod-img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--bg-main); border: 1px solid var(--border); }
+.prod-info { display: flex; flex-direction: column; gap: 4px; }
+.prod-name { font-weight: 600; color: var(--text-main); font-size: 14px; }
+.prod-sub { color: var(--text-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.cat-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-main); border: 1px solid var(--border); padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.cat-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--text-light); }
+.price-val { font-weight: 600; color: var(--text-main); display: flex; flex-direction: column; gap: 2px; }
+.price-discount { font-size: 11px; color: var(--success); font-weight: 500; }
+.stock-val { font-weight: 600; }
+.stock-val.good { color: var(--success); }
+.stock-val.low { color: var(--danger); }
+.action-btns { display: flex; gap: 8px; }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 4px; font-weight: 500; cursor: pointer; border: 1px solid transparent; background: none; }
+.btn-edit { color: var(--text-main); border-color: var(--border); }
+.btn-edit:hover { background: var(--bg-main); }
+.btn-del { color: var(--danger); background: var(--danger-bg); border-color: rgba(239,68,68,0.2); }
+.btn-del:hover { background: #fca5a5; color: #fff; }
+
+/* MODALS */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.modal-overlay.active { display: flex; }
+.modal { background: var(--white); width: 100%; max-width: 600px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden; animation: modalIn 0.3s ease; }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close { width: 32px; height: 32px; border-radius: 6px; background: var(--bg-main); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
+.modal-close:hover { background: var(--border); color: var(--text-main); }
+.modal-body { padding: 24px; max-height: 70vh; overflow-y: auto; }
+.modal-footer { padding: 20px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; background: var(--bg-main); }
+
+/* FORMS */
+.form-group { margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-family: inherit; color: var(--text-main); background: var(--bg-main); transition: 0.2s; outline: none; }
+.form-control:focus { border-color: var(--primary); background: var(--white); box-shadow: 0 0 0 3px rgba(15,23,42,0.05); }
+textarea.form-control { resize: vertical; min-height: 100px; }
+.file-upload-wrap { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-main); }
+.file-upload-wrap input[type="file"] { font-size: 13px; }
+.preview-img-wrap { width: 64px; height: 64px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; margin-top: 12px; display: none; }
+.preview-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+/* NOTIFICATIONS */
+.notif-wrapper { position: relative; }
+.notif-btn { background: none; border: none; cursor: pointer; color: var(--text-muted); position: relative; }
+.notif-badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: var(--white); font-size: 9px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; border: 2px solid var(--white); }
+.notif-dropdown { position: absolute; top: 40px; right: 0; width: 340px; background: var(--white); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid var(--border); z-index: 100; display: none; overflow: hidden; }
+.notif-dropdown.active { display: block; animation: slideDown 0.2s ease; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.notif-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+.notif-list { max-height: 360px; overflow-y: auto; }
+.notif-item { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-main); display: flex; flex-direction: column; gap: 8px; position: relative; background: var(--blue-bg); }
+.notif-item.read { background: var(--white); opacity: 0.8; }
+.notif-item-title { font-weight: 600; color: var(--text-main); }
+.notif-item-time { font-size: 11px; color: var(--text-muted); }
+.notif-item p { margin-bottom: 6px; line-height: 1.4; color: var(--text-muted); }
+.notif-item-actions { display: flex; gap: 8px; }
+.notif-empty { padding: 32px 20px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+/* APPOINTMENT ACTIONS */
+.status-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.status-pending { background: var(--warning-bg); color: var(--warning); }
+.status-approved { background: var(--success-bg); color: var(--success); }
+.status-rejected { background: var(--danger-bg); color: var(--danger); }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.modal-overlay.active { display: flex; }
+.modal { background: var(--white); width: 100%; max-width: 600px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden; animation: modalIn 0.3s ease; }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close { width: 32px; height: 32px; border-radius: 6px; background: var(--bg-main); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
+.modal-close:hover { background: var(--border); color: var(--text-main); }
+.modal-body { padding: 24px; max-height: 70vh; overflow-y: auto; }
+.modal-footer { padding: 20px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; background: var(--bg-main); }
+
+/* FORMS */
+.form-group { margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-family: inherit; color: var(--text-main); background: var(--bg-main); transition: 0.2s; outline: none; }
+.form-control:focus { border-color: var(--primary); background: var(--white); box-shadow: 0 0 0 3px rgba(15,23,42,0.05); }
+textarea.form-control { resize: vertical; min-height: 100px; }
+.file-upload-wrap { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-main); }
+.file-upload-wrap input[type="file"] { font-size: 13px; }
+.preview-img-wrap { width: 64px; height: 64px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; margin-top: 12px; display: none; }
+.preview-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-text">
+      MARUTIE
+      <span class="brand-sub">ADMIN CONSOLE</span>
+    </div>
+    <div class="status-dot"></div>
+  </div>
+  
+  <div class="nav-group">
+    <div class="nav-label">Dashboard</div>
+    <a href="#" class="nav-item active" onclick="switchTab('overview')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Overview
+      </div>
+    </a>
+    <a href="#" class="nav-item">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users
+      </div>
+    </a>
+    <a href="#" class="nav-item" onclick="switchTab('appointments')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Appointments
+      </div>
+      <span class="nav-badge" id="sidebarAptCount" style="display:none;background:var(--danger)">0</span>
+    </a>
+    <a href="#" class="nav-item" onclick="switchTab('consultations')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Consultations
+      </div>
+      <span class="nav-badge" id="sidebarConsCount" style="display:none;background:#C9A96E">0</span>
+    </a>
+    <a href="#" class="nav-item" onclick="switchTab('banner')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        Home Banner
+      </div>
+    </a>
+    <a href="#" class="nav-item" onclick="switchTab('products')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        Products
+      </div>
+      <span class="nav-badge" id="productBadgeCount">0</span>
+    </a>
+    <a href="#" class="nav-item">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Categories
+      </div>
+    </a>
+    <a href="#" class="nav-item" onclick="switchTab('orders')">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Orders
+      </div>
+    </a>
+    <a href="#" class="nav-item">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Contact Messages
+      </div>
+    </a>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Intelligence</div>
+    <a href="#" class="nav-item">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        DSS Analytics
+      </div>
+    </a>
+    <a href="#" class="nav-item">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Sales Trends
+      </div>
+    </a>
+  </div>
+  
+  <div class="nav-group" style="margin-top:20px;">
+    <a href="../index.html" class="nav-item" style="color:var(--text-light)">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        View Storefront
+      </div>
+    </a>
+    <a href="#" class="nav-item" onclick="logout()" style="color:var(--danger)">
+      <div class="nav-item-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </div>
+    </a>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-avatar" id="sidebarAvatar">AB</div>
+    <div class="user-info">
+      <div class="user-name" id="sidebarName">Anant Bhatt</div>
+      <div class="user-role">Administrator</div>
+    </div>
+  </div>
+</aside>
+
+<main class="main-wrapper">
+  <header class="topbar">
+    <div class="breadcrumb">Admin / <strong id="topbarTitle">Overview</strong></div>
+    <div class="top-actions">
+      <div class="time-display" id="timeDisplay">14:13:45</div>
+      <div class="notif-wrapper" id="notifWrapper">
+        <button class="icon-btn notif-btn" onclick="toggleNotifDropdown()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-badge" id="topbarNotifBadge" style="display:none">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="notif-header">
+            Notifications
+            <span class="nav-badge" style="background:var(--blue);color:var(--white)" id="notifDropdownCount">0 Unread</span>
+          </div>
+          <div class="notif-list" id="notifList">
+            <div class="notif-empty">Loading...</div>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="location.reload()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="content">
+    
+    <!-- OVERVIEW SECTION -->
+    <div id="sec-overview" class="section active">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard Overview</h1>
+          <p class="page-sub">Real-time store performance & inventory intelligence</p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="location.reload()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+          <button class="btn btn-dark" onclick="openProductModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Product
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-green">
+          <div class="stat-icon">₹</div>
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-val" id="dashTotalRevenue">₹0</div>
+          <div class="stat-sub"><span>↑</span> lifetime volume</div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+          <div class="stat-label">Total Orders</div>
+          <div class="stat-val" id="dashTotalOrders">0</div>
+          <div class="stat-sub">All confirmed orders</div>
+        </div>
+        <div class="stat-card c-orange">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+          <div class="stat-label">Active Products</div>
+          <div class="stat-val" id="dashProductCount">0</div>
+          <div class="stat-sub">All healthy ✓</div>
+        </div>
+        <div class="stat-card c-purple">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="stat-label">Customers</div>
+          <div class="stat-val" id="dashCustomers">0</div>
+          <div class="stat-sub">Registered accounts</div>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Decision Support Intelligence
+        <span class="badge-live">LIVE</span>
+      </div>
+
+      <div class="dss-grid">
+        <div class="dss-card">
+          <div class="dss-header">
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg> Inventory Intelligence</div>
+            <span class="badge-live">DSS</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+            <div><div style="font-size:10px;color:var(--danger);font-weight:600;margin-bottom:4px;">CRITICAL LOW</div><div style="font-size:20px;font-weight:600;color:var(--danger)">0</div></div>
+            <div><div style="font-size:10px;color:var(--text-main);font-weight:600;margin-bottom:4px;">OVERSTOCK</div><div style="font-size:20px;font-weight:600;color:var(--text-main)">0</div></div>
+          </div>
+          <div style="font-size:12px;color:var(--text-main);text-align:center;padding:16px 0;border-top:1px solid var(--border);">
+            <span style="color:var(--text-muted)">No inventory alerts at this time.</span>
+          </div>
+        </div>
+
+        <div class="dss-card">
+          <div class="dss-header c-blue">
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Customer Insights</div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <div style="font-size:10px;color:var(--danger);font-weight:600;margin-bottom:4px;text-transform:uppercase">Lowest Rated</div>
+            <div style="font-size:12px;color:var(--success);display:flex;align-items:center;gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> All ratings healthy</div>
+          </div>
+          <div style="font-size:10px;color:var(--success);font-weight:600;margin-bottom:8px;text-transform:uppercase">Top Favorites</div>
+          <div style="font-size:12px;color:var(--text-main);text-align:center;padding:16px 0;border-top:1px solid var(--border);">
+            <span style="color:var(--text-muted)">Not enough data to determine favorites.</span>
+          </div>
+        </div>
+
+        <div class="dss-card">
+          <div class="dss-header c-green">
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Order Intelligence</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:24px;">
+            <div><div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;text-transform:uppercase">Total Volume</div><div style="font-size:20px;font-weight:600;color:var(--text-main)">0</div></div>
+            <div><div style="font-size:10px;color:var(--danger);font-weight:600;margin-bottom:4px;text-transform:uppercase">Cancelled</div><div style="font-size:20px;font-weight:600;color:var(--danger)">0</div></div>
+          </div>
+          <div><div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:4px;text-transform:uppercase">Avg. Order Value</div><div style="font-size:20px;font-weight:600;color:var(--text-main)">₹0</div></div>
+        </div>
+      </div>
+
+      <!-- LOW STOCK ALERT -->
+      <div class="alert-card" style="background:#fff;border:1px solid rgba(220,38,38,0.2);border-radius:8px;margin-bottom:24px;margin-top:32px;overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid rgba(220,38,38,0.1);background:rgba(254,242,242,0.5);display:flex;align-items:center;gap:12px">
+          <span style="color:#dc2626;font-weight:600;display:flex;align-items:center;gap:8px">⚠️ Low Stock Alert</span>
+          <span style="background:rgba(220,38,38,0.1);color:#dc2626;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600" id="lowStockCountBadge">0 items</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;text-align:left">
+          <thead>
+            <tr style="border-bottom:1px solid rgba(0,0,0,0.06)">
+              <th style="padding:12px 20px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Product</th>
+              <th style="padding:12px 20px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Category</th>
+              <th style="padding:12px 20px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;width:150px">Stock Level</th>
+            </tr>
+          </thead>
+          <tbody id="lowStockList">
+            <tr><td colspan="3" style="text-align:center;padding:20px">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-label" style="margin-top:32px">
+        Recent Booking Requests
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Service</th>
+              <th>Date & Time</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="dashAptList">
+            <tr><td colspan="5" style="text-align:center">Loading requests...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS SECTION -->
+    <div id="sec-appointments" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Appointment Management</h1>
+          <p class="page-sub">View and manage booking requests</p>
+        </div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Contact</th>
+              <th>Service</th>
+              <th>Date & Time</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fullAptList">
+            <tr><td colspan="6" style="text-align:center">Loading appointments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONSULTATIONS SECTION -->
+    <div id="sec-consultations" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Consultation Management</h1>
+          <p class="page-sub">Manage paid astrology consultation bookings</p>
+        </div>
+      </div>
+
+      <!-- Status Filter Tabs -->
+      <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;">
+        <button class="btn btn-sm cons-filter active" onclick="filterConsultations('all', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:var(--purple);color:#FFF;cursor:pointer;">All</button>
+        <button class="btn btn-sm cons-filter" onclick="filterConsultations('Pending Approval', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:transparent;color:var(--text-muted);cursor:pointer;">Pending Approval</button>
+        <button class="btn btn-sm cons-filter" onclick="filterConsultations('Confirmed', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:transparent;color:var(--text-muted);cursor:pointer;">Confirmed</button>
+        <button class="btn btn-sm cons-filter" onclick="filterConsultations('Meeting Scheduled', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:transparent;color:var(--text-muted);cursor:pointer;">Meeting Scheduled</button>
+        <button class="btn btn-sm cons-filter" onclick="filterConsultations('Completed', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:transparent;color:var(--text-muted);cursor:pointer;">Completed</button>
+        <button class="btn btn-sm cons-filter" onclick="filterConsultations('Cancelled', this)" style="padding:6px 14px;font-size:12px;border:1px solid var(--border-dark);background:transparent;color:var(--text-muted);cursor:pointer;">Cancelled</button>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Preferred Date</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="consTableBody">
+            <tr><td colspan="7" style="text-align:center">Loading consultations...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BANNER SECTION -->
+    <div id="sec-banner" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Home Banner Manager</h1>
+          <p class="page-sub">Manage the hero section content, image, and video background.</p>
+        </div>
+      </div>
+      <div class="table-card" style="padding:32px;max-width:800px">
+        <div class="form-group">
+          <label class="form-label">Banner Title</label>
+          <input type="text" class="form-control" id="bannerTitle" placeholder="e.g. Wear the Earth. Own the Street.">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Banner Subtitle / Eyebrow</label>
+          <input type="text" class="form-control" id="bannerSub" placeholder="e.g. Essentials 2026">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Button Text</label>
+          <input type="text" class="form-control" id="bannerBtnText" placeholder="e.g. Explore Collection">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Button Link</label>
+          <input type="text" class="form-control" id="bannerBtnLink" placeholder="#products">
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:12px;margin-bottom:32px">
+          <label class="switch">
+            <input type="checkbox" id="bannerBtnEn">
+          </label>
+          <span style="font-size:14px;color:var(--text-muted);font-weight:600">Enable Button</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Banner Image (Fallback/Default)</label>
+          <div class="file-upload-wrap">
+            <input type="file" id="bannerImgFile" accept="image/*">
+            <input type="hidden" id="bannerImgUrl">
+            <button type="button" class="btn-sm btn-outline" onclick="clearBannerImage()" style="margin-left:auto">Remove</button>
+          </div>
+          <div id="bannerImgPreview" class="preview-img-wrap" style="width:120px;height:70px">
+            <img src="" alt="Banner">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Banner Video (Plays instead of image if exists)</label>
+          <div class="file-upload-wrap">
+            <input type="file" id="bannerVidFile" accept="video/mp4,video/webm">
+            <input type="hidden" id="bannerVidUrl">
+            <button type="button" class="btn-sm btn-outline" onclick="clearBannerVideo()" style="margin-left:auto">Remove</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:8px">Max size: 50MB. Formats: MP4, WebM.</div>
+          <video id="bannerVidPreview" src="" style="width:120px;height:70px;object-fit:cover;border-radius:6px;border:1px solid var(--border);margin-top:12px;display:none" muted loop autoplay></video>
+        </div>
+        <button class="btn-primary" onclick="saveBanner()">Save Changes</button>
+      </div>
+    </div>
+
+    <!-- PRODUCTS SECTION -->
+    <div id="sec-products" class="section">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-header-title">
+            All Products 
+            <span class="nav-badge" style="background:var(--bg-main);color:var(--text-muted);border:1px solid var(--border);" id="tableProductCount">• 0</span>
+          </div>
+          <div style="display:flex;gap:12px;">
+            <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearAllProducts()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+              Clear DB
+            </button>
+            <button class="btn btn-dark" onclick="openProductModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Product
+            </button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productList">
+            <tr><td colspan="5" style="text-align:center">Loading products...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ORDERS SECTION -->
+    <div id="sec-orders" class="section">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Gemstone & Consultation Orders</h1>
+          <p class="page-sub">View checkout orders and manage their statuses.</p>
+        </div>
+        <button class="btn btn-outline" onclick="fetchOrders()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Contact</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fullOrderList">
+            <tr><td colspan="6" style="text-align:center">Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="productModalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Product</div>
+      <button class="modal-close" onclick="closeProductModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="prodId">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input type="text" id="prodTitle" class="form-control" placeholder="Product name">
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="form-label">Price (₹)</label>
+          <input type="number" id="prodPrice" class="form-control" placeholder="0.00">
+        </div>
+        <div>
+          <label class="form-label">Discount %</label>
+          <input type="number" id="prodDiscount" class="form-control" placeholder="0" value="0">
+        </div>
+        <div>
+          <label class="form-label">Stock</label>
+          <input type="number" id="prodStock" class="form-control" placeholder="0" value="0">
+        </div>
+      </div>
+      <div class="form-row" style="grid-template-columns: 1fr 1.5fr;">
+        <div>
+          <label class="form-label">Category</label>
+          <select id="prodCategory" class="form-control">
+            <option value="Vastu">Vastu Services</option>
+            <option value="Astrology">Astrology</option>
+            <option value="Yantra">Yantra</option>
+            <option value="Gemstone">Gemstone</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Product Image</label>
+          <div class="file-upload-wrap">
+            <input type="file" id="prodImage" accept="image/*">
+          </div>
+          <div class="preview-img-wrap" id="prodImagePreviewWrap">
+            <img id="prodImagePreview" src="" alt="Preview">
+          </div>
+          <input type="hidden" id="prodImageUrl">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Description</label>
+        <textarea id="prodDesc" class="form-control" placeholder="Product description..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+      <button class="btn btn-dark" onclick="saveProduct()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Product
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER MODAL -->
+<div class="modal-overlay" id="orderModalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="orderModalTitle">Order Details</div>
+      <button class="modal-close" onclick="closeOrderModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="orderModalBody" style="max-height: 60vh; overflow-y: auto;">
+      <!-- Order details populated here -->
+    </div>
+    <div class="modal-footer" id="orderModalFooter">
+      <button class="btn btn-outline" onclick="closeOrderModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONSULTATION DETAIL MODAL -->
+<div class="modal-overlay" id="consModalOverlay">
+  <div class="modal" style="max-width:700px;">
+    <div class="modal-header">
+      <div class="modal-title" id="consModalTitle">Consultation Details</div>
+      <button class="modal-close" onclick="closeConsModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="consModalBody" style="max-height:65vh;overflow-y:auto;">
+      <!-- Populated by JS -->
+    </div>
+    <div class="modal-footer" id="consModalFooter">
+      <button class="btn btn-outline" onclick="closeConsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// UI Scripts
+function switchTab(tabId) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.getElementById('sec-' + tabId).classList.add('active');
+  document.getElementById('topbarTitle').textContent = tabId.charAt(0).toUpperCase() + tabId.slice(1);
+}
+
+// Clock
+setInterval(() => {
+  const d = new Date();
+  document.getElementById('timeDisplay').textContent = d.toLocaleTimeString('en-US', {hour12:false});
+}, 1000);
+
+// Auth Setup
+const userStr = localStorage.getItem('marutie_user');
+if (!userStr) {
+  window.location.href = '../index.html';
+} else {
+  const user = JSON.parse(userStr);
+  const name = user.name || user.email.split('@')[0];
+  const initials = name.substring(0, 2).toUpperCase();
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarAvatar').textContent = initials;
+}
+
+function logout() {
+  localStorage.removeItem('marutie_user');
+  localStorage.removeItem('marutie_token');
+  window.location.href = '../index.html';
+}
+
+// Product Management API Integration
+let currentProducts = [];
+
+function fetchProducts() {
+  const token = localStorage.getItem('marutie_token');
+  fetch(API_BASE + '/api/products', {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+    .then(res => res.json())
+    .then(data => {
+      currentProducts = Array.isArray(data) ? data : [];
+      updateStats();
+      renderProducts();
+    })
+    .catch(err => console.error('Error fetching products:', err));
+}
+
+function renderProducts() {
+  const tbody = document.getElementById('productList');
+  const countSpan1 = document.getElementById('tableProductCount');
+  const countSpan2 = document.getElementById('dashProductCount');
+  const badgeCount = document.getElementById('productBadgeCount');
+  
+  if (currentProducts.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No products found. Add one!</td></tr>';
+    countSpan1.textContent = '• 0';
+    countSpan2.textContent = '0';
+    badgeCount.textContent = '0';
+    return;
+  }
+  
+  countSpan1.textContent = `• ${currentProducts.length}`;
+  countSpan2.textContent = currentProducts.length;
+  badgeCount.textContent = currentProducts.length;
+  
+  tbody.innerHTML = currentProducts.map(p => {
+    const defaultImg = 'https://via.placeholder.com/150?text=No+Image';
+    const imgSrc = p.image_path ? `${API_BASE}${p.image_path}` : defaultImg;
+    const stockClass = p.stock > 10 ? 'good' : 'low';
+    
+    let priceHtml = `₹${parseFloat(p.price).toLocaleString('en-IN')}`;
+    if (p.discount > 0) {
+      priceHtml += `<br><span class="price-discount">${p.discount}% off</span>`;
+    }
+    
+    return `
+      <tr>
+        <td>
+          <div class="prod-cell">
+            <img src="${imgSrc}" class="prod-img" alt="${p.title}">
+            <div class="prod-info">
+              <span class="prod-name">${p.title}</span>
+              <span class="prod-sub">${p.description || 'No description'}</span>
+            </div>
+          </div>
+        </td>
+        <td><span class="cat-badge">${p.category}</span></td>
+        <td><div class="price-val">${priceHtml}</div></td>
+        <td><span class="stock-val ${stockClass}">${p.stock}</span></td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-sm btn-edit" onclick="editProduct(${p.id})">Edit</button>
+            <button class="btn-sm btn-del" onclick="deleteProduct(${p.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+function updateStats() {
+  const token = localStorage.getItem('marutie_token');
+  fetch(API_BASE + '/api/admin/stats', {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+    .then(res => res.json())
+    .then(stats => {
+      document.getElementById('dashTotalRevenue').textContent = `₹${stats.totalRevenue.toLocaleString('en-IN')}`;
+      document.getElementById('dashTotalOrders').textContent = stats.totalOrders;
+      document.getElementById('dashProductCount').textContent = stats.totalProducts;
+      document.getElementById('dashCustomers').textContent = stats.totalCustomers;
+
+      // Update DSS Inventory Intelligence
+      const critLow = document.querySelector('.dss-grid .dss-card:first-child');
+      if (critLow) {
+        const nums = critLow.querySelectorAll('div[style*="font-size:20px"]');
+        if (nums[0]) nums[0].textContent = stats.lowStockCount;
+        if (nums[1]) nums[1].textContent = stats.overstockCount;
+      }
+    })
+    .catch(err => console.error('Error fetching stats:', err));
+}
+
+// Modal Functions
+function openProductModal(prodId = null) {
+  const modal = document.getElementById('productModalOverlay');
+  const title = document.getElementById('modalTitle');
+  
+  // Reset fields
+  document.getElementById('prodId').value = '';
+  document.getElementById('prodTitle').value = '';
+  document.getElementById('prodPrice').value = '';
+  document.getElementById('prodDiscount').value = '0';
+  document.getElementById('prodStock').value = '0';
+  document.getElementById('prodCategory').value = 'Men';
+  document.getElementById('prodDesc').value = '';
+  document.getElementById('prodImage').value = '';
+  document.getElementById('prodImageUrl').value = '';
+  document.getElementById('prodImagePreviewWrap').style.display = 'none';
+  
+  if (prodId) {
+    title.textContent = 'Edit Product';
+    const p = currentProducts.find(x => x.id === prodId);
+    if (p) {
+      document.getElementById('prodId').value = p.id;
+      document.getElementById('prodTitle').value = p.title;
+      document.getElementById('prodPrice').value = p.price;
+      document.getElementById('prodDiscount').value = p.discount || 0;
+      document.getElementById('prodStock').value = p.stock;
+      document.getElementById('prodCategory').value = p.category;
+      document.getElementById('prodDesc').value = p.description || '';
+      document.getElementById('prodImageUrl').value = p.image_path || '';
+      if (p.image_path) {
+        document.getElementById('prodImagePreview').src = `${API_BASE}${p.image_path}`;
+        document.getElementById('prodImagePreviewWrap').style.display = 'block';
+      }
+    }
+  } else {
+    title.textContent = 'Add Product';
+  }
+  
+  modal.classList.add('active');
+}
+
+function closeProductModal() {
+  document.getElementById('productModalOverlay').classList.remove('active');
+}
+
+// Image Upload handler
+document.getElementById('prodImage').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  const formData = new FormData();
+  formData.append('image', file);
+  
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(API_BASE + '/api/upload/image', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.url) {
+      document.getElementById('prodImageUrl').value = data.url;
+      document.getElementById('prodImagePreview').src = `${API_BASE}${data.url}`;
+      document.getElementById('prodImagePreviewWrap').style.display = 'block';
+    } else {
+      alert('Image upload failed');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error uploading image');
+  }
+});
+
+// Save Product
+async function saveProduct() {
+  const id = document.getElementById('prodId').value;
+  const payload = {
+    title: document.getElementById('prodTitle').value.trim(),
+    price: parseFloat(document.getElementById('prodPrice').value) || 0,
+    discount: parseFloat(document.getElementById('prodDiscount').value) || 0,
+    stock: parseInt(document.getElementById('prodStock').value) || 0,
+    category: document.getElementById('prodCategory').value,
+    description: document.getElementById('prodDesc').value.trim(),
+    image_path: document.getElementById('prodImageUrl').value
+  };
+  
+  if (!payload.title || !payload.price) {
+    alert('Title and Price are required.');
+    return;
+  }
+  
+  const token = localStorage.getItem('marutie_token');
+  const url = id ? `${API_BASE}/api/products/${id}` : API_BASE + '/api/products';
+  const method = id ? 'PUT' : 'POST';
+  
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json' 
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    if (res.ok) {
+      closeProductModal();
+      fetchProducts();
+    } else {
+      const err = await res.json();
+      alert(err.msg || 'Error saving product');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Network error while saving product');
+  }
+}
+
+// Edit Product
+function editProduct(id) {
+  openProductModal(id);
+}
+
+// Delete Product
+async function deleteProduct(id) {
+  if (!confirm('Are you sure you want to delete this product?')) return;
+  
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(`${API_BASE}/api/products/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (res.ok) {
+      fetchProducts();
+    } else {
+      alert('Error deleting product');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Network error while deleting product');
+  }
+}
+
+// Clear All Products
+async function clearAllProducts() {
+  if (!confirm('Are you sure you want to delete ALL products? This action cannot be undone and will wipe the database of products.')) return;
+  
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(API_BASE + '/api/admin/clear-products', {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (res.ok) {
+      alert('All products have been cleared from the database.');
+      fetchProducts();
+    } else {
+      const err = await res.json();
+      alert(err.msg || 'Error clearing products');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Network error while clearing products');
+  }
+}
+
+// ====== NOTIFICATIONS & APPOINTMENTS ======
+let notifications = [];
+
+function toggleNotifDropdown() {
+  document.getElementById('notifDropdown')?.classList.toggle('active');
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('notifWrapper');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('notifDropdown')?.classList.remove('active');
+  }
+});
+
+async function fetchNotifications() {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(API_BASE + '/api/admin/notifications', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    notifications = data.notifications || [];
+    renderNotifications(data.unreadCount || 0);
+    renderAppointments();
+  } catch (err) {
+    console.error('Error fetching notifications:', err);
+  }
+}
+
+function renderNotifications(unreadCount) {
+  const badge = document.getElementById('topbarNotifBadge');
+  const ddCount = document.getElementById('notifDropdownCount');
+  const sbCount = document.getElementById('sidebarAptCount');
+  
+  if (unreadCount > 0) {
+    badge.style.display = 'flex';
+    badge.textContent = unreadCount;
+    ddCount.textContent = `${unreadCount} Unread`;
+    sbCount.style.display = 'inline-block';
+    sbCount.textContent = unreadCount;
+  } else {
+    badge.style.display = 'none';
+    ddCount.textContent = '0 Unread';
+    sbCount.style.display = 'none';
+  }
+
+  const list = document.getElementById('notifList');
+  if (notifications.length === 0) {
+    list.innerHTML = '<div class="notif-empty">No notifications</div>';
+    return;
+  }
+
+  list.innerHTML = notifications.slice(0, 10).map(n => `
+    <div class="notif-item ${n.is_read ? 'read' : ''}">
+      <div style="display:flex;justify-content:space-between">
+        <span class="notif-item-title">${n.title}</span>
+        <span class="notif-item-time">${new Date(n.created_at).toLocaleString()}</span>
+      </div>
+      <p>${n.message}</p>
+      <div class="notif-item-actions">
+        ${!n.is_read ? `<button class="btn-sm btn-outline" onclick="markNotifRead(${n.id})">Mark Read</button>` : ''}
+        ${n.appointment_status === 'pending' ? `
+          <button class="btn-sm" style="color:var(--success);border:1px solid var(--success)" onclick="updateAptStatus(${n.appointment_id}, 'approved')">Approve</button>
+          <button class="btn-sm" style="color:var(--danger);border:1px solid var(--danger)" onclick="updateAptStatus(${n.appointment_id}, 'rejected')">Reject</button>
+        ` : `<span class="status-badge status-${n.appointment_status}">${n.appointment_status}</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAppointments() {
+  const dashList = document.getElementById('dashAptList');
+  const fullList = document.getElementById('fullAptList');
+  
+  // Extract unique appointments from notifications
+  const aptsMap = new Map();
+  notifications.forEach(n => {
+    if (n.appointment_id && !aptsMap.has(n.appointment_id)) {
+      aptsMap.set(n.appointment_id, {
+        id: n.appointment_id,
+        name: n.apt_name,
+        phone: n.apt_phone,
+        service: n.service,
+        date: n.booking_date,
+        time: n.booking_time,
+        status: n.appointment_status
+      });
+    }
+  });
+  const apts = Array.from(aptsMap.values());
+
+  const renderRow = (a, full) => `
+    <tr>
+      <td><div class="prod-name">${a.name}</div></td>
+      ${full ? `<td><div class="prod-sub">${a.phone}</div></td>` : ''}
+      <td><span class="cat-badge">${a.service}</span></td>
+      <td><div class="prod-sub">${new Date(a.date).toLocaleDateString()} at ${a.time}</div></td>
+      <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+      <td>
+        <div class="action-btns">
+          ${a.status === 'pending' ? `
+            <button class="btn-sm" style="color:var(--success);border:1px solid var(--success)" onclick="updateAptStatus(${a.id}, 'approved')">Approve</button>
+            <button class="btn-sm" style="color:var(--danger);border:1px solid var(--danger)" onclick="updateAptStatus(${a.id}, 'rejected')">Reject</button>
+          ` : '-'}
+        </div>
+      </td>
+    </tr>
+  `;
+
+  if (apts.length === 0) {
+    if(dashList) dashList.innerHTML = '<tr><td colspan="5" style="text-align:center">No booking requests.</td></tr>';
+    if(fullList) fullList.innerHTML = '<tr><td colspan="6" style="text-align:center">No appointments found.</td></tr>';
+  } else {
+    if(dashList) dashList.innerHTML = apts.slice(0, 5).map(a => renderRow(a, false)).join('');
+    if(fullList) fullList.innerHTML = apts.map(a => renderRow(a, true)).join('');
+  }
+}
+
+async function markNotifRead(id) {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    await fetch(`${API_BASE}/api/admin/notifications/${id}/read`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    fetchNotifications();
+  } catch (err) { console.error(err); }
+}
+
+async function updateAptStatus(id, status) {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    await fetch(`${API_BASE}/api/admin/appointments/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    fetchNotifications();
+  } catch (err) { console.error(err); }
+}
+
+// ====== CONSULTATION MANAGEMENT ======
+let allConsultations = [];
+let consFilterStatus = 'all';
+
+async function fetchConsultations() {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(API_BASE + '/api/admin/consultations', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    allConsultations = await res.json();
+    
+    // Update sidebar badge
+    const pending = allConsultations.filter(c => c.booking_status === 'Pending Approval');
+    const badge = document.getElementById('sidebarConsCount');
+    if (pending.length > 0) {
+      badge.textContent = pending.length;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+    
+    renderConsultations();
+  } catch (err) { console.error('Error fetching consultations:', err); }
+}
+
+function filterConsultations(status, btn) {
+  consFilterStatus = status;
+  document.querySelectorAll('.cons-filter').forEach(b => {
+    b.style.background = 'transparent';
+    b.style.color = 'var(--text-muted)';
+  });
+  btn.style.background = 'var(--purple)';
+  btn.style.color = '#FFF';
+  renderConsultations();
+}
+
+function renderConsultations() {
+  const tbody = document.getElementById('consTableBody');
+  let filtered = allConsultations;
+  if (consFilterStatus !== 'all') {
+    filtered = allConsultations.filter(c => c.booking_status === consFilterStatus);
+  }
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No consultations found.</td></tr>';
+    return;
+  }
+  
+  const statusColor = (s) => {
+    const map = {
+      'Pending Payment': '#eab308',
+      'Pending Approval': '#f97316',
+      'Confirmed': '#22c55e',
+      'Meeting Scheduled': '#3b82f6',
+      'In Progress': '#8b5cf6',
+      'Completed': '#10b981',
+      'Cancelled': '#ef4444'
+    };
+    return map[s] || '#888';
+  };
+  
+  tbody.innerHTML = filtered.map(c => `
+    <tr>
+      <td><strong style="color:var(--purple)">${c.booking_id}</strong></td>
+      <td>
+        <div class="prod-name">${c.customer_name}</div>
+        <div class="prod-sub">${c.email}</div>
+      </td>
+      <td><span class="cat-badge">${c.consultation_type}</span></td>
+      <td>${new Date(c.preferred_date).toLocaleDateString()}<br><span style="color:var(--text-muted);font-size:11px">${c.preferred_time}</span></td>
+      <td><span style="color:${c.payment_status === 'Completed' ? '#22c55e' : '#eab308'}">${c.payment_status}</span></td>
+      <td><span style="display:inline-block;padding:3px 10px;font-size:11px;border-radius:12px;border:1px solid ${statusColor(c.booking_status)};color:${statusColor(c.booking_status)};background:${statusColor(c.booking_status)}15;">${c.booking_status}</span></td>
+      <td>
+        <div class="action-btns">
+          <button class="btn-sm btn-edit" onclick="viewConsultation(${c.id})">View</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function viewConsultation(id) {
+  const c = allConsultations.find(x => x.id === id);
+  if (!c) return;
+  
+  document.getElementById('consModalTitle').textContent = `Consultation — ${c.booking_id}`;
+  
+  const statusColor = (s) => {
+    const map = { 'Pending Payment':'#eab308','Pending Approval':'#f97316','Confirmed':'#22c55e','Meeting Scheduled':'#3b82f6','In Progress':'#8b5cf6','Completed':'#10b981','Cancelled':'#ef4444' };
+    return map[s] || '#888';
+  };
+  
+  document.getElementById('consModalBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;">
+      <div><strong style="color:var(--text-muted)">Customer Name</strong><br>${c.customer_name}</div>
+      <div><strong style="color:var(--text-muted)">Phone</strong><br>${c.phone}</div>
+      <div><strong style="color:var(--text-muted)">Email</strong><br>${c.email}</div>
+      <div><strong style="color:var(--text-muted)">Consultation Type</strong><br>${c.consultation_type}</div>
+      <div><strong style="color:var(--text-muted)">Date of Birth</strong><br>${c.date_of_birth ? new Date(c.date_of_birth).toLocaleDateString() : 'N/A'}</div>
+      <div><strong style="color:var(--text-muted)">Time of Birth</strong><br>${c.time_of_birth || 'N/A'}</div>
+      <div><strong style="color:var(--text-muted)">Place of Birth</strong><br>${c.place_of_birth || 'N/A'}</div>
+      <div><strong style="color:var(--text-muted)">Preferred Date</strong><br>${new Date(c.preferred_date).toLocaleDateString()}</div>
+      <div><strong style="color:var(--text-muted)">Preferred Time</strong><br>${c.preferred_time}</div>
+      <div><strong style="color:var(--text-muted)">Payment Status</strong><br><span style="color:${c.payment_status === 'Completed' ? '#22c55e' : '#eab308'}">${c.payment_status}</span></div>
+      <div><strong style="color:var(--text-muted)">Booking Status</strong><br><span style="color:${statusColor(c.booking_status)}">${c.booking_status}</span></div>
+      <div><strong style="color:var(--text-muted)">Notes</strong><br>${c.notes || 'None'}</div>
+    </div>
+    
+    ${c.meeting_link ? `
+    <div style="margin-top:20px;padding:16px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);border-radius:8px;">
+      <strong style="color:#3b82f6">📹 Meeting Info</strong><br>
+      <div style="margin-top:8px;font-size:13px;">
+        <div>Date: ${c.meeting_date ? new Date(c.meeting_date).toLocaleDateString() : 'N/A'}</div>
+        <div>Time: ${c.meeting_time || 'N/A'}</div>
+        <div>Link: <a href="${c.meeting_link}" target="_blank" style="color:#3b82f6">${c.meeting_link}</a></div>
+      </div>
+    </div>
+    ` : ''}
+    
+    ${c.booking_status !== 'Completed' && c.booking_status !== 'Cancelled' ? `
+    <hr style="border-color:var(--border-dark);margin:24px 0">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:16px;">Admin Actions</h3>
+    
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
+      ${c.booking_status === 'Pending Approval' ? `
+        <button class="btn btn-sm" style="background:#22c55e;color:#FFF;border:none;padding:8px 16px;cursor:pointer;" onclick="updateConsStatus(${c.id}, 'Confirmed')">✅ Approve</button>
+        <button class="btn btn-sm" style="background:#ef4444;color:#FFF;border:none;padding:8px 16px;cursor:pointer;" onclick="updateConsStatus(${c.id}, 'Cancelled')">❌ Reject</button>
+      ` : ''}
+      ${c.booking_status === 'Confirmed' || c.booking_status === 'Meeting Scheduled' ? `
+        <button class="btn btn-sm" style="background:#10b981;color:#FFF;border:none;padding:8px 16px;cursor:pointer;" onclick="updateConsStatus(${c.id}, 'Completed')">✔ Mark Completed</button>
+        <button class="btn btn-sm" style="background:#ef4444;color:#FFF;border:none;padding:8px 16px;cursor:pointer;" onclick="updateConsStatus(${c.id}, 'Cancelled')">❌ Cancel</button>
+      ` : ''}
+    </div>
+    
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">📅 Schedule Meeting</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Meeting Date</label>
+        <input type="date" class="form-control" id="consMeetDate" value="${c.meeting_date ? c.meeting_date.split('T')[0] : ''}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Meeting Time</label>
+        <input type="time" class="form-control" id="consMeetTime" value="${c.meeting_time || ''}">
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Meeting Link (Google Meet / Zoom / WhatsApp)</label>
+        <input type="url" class="form-control" id="consMeetLink" placeholder="https://meet.google.com/..." value="${c.meeting_link || ''}">
+      </div>
+      <div>
+        <button class="btn" style="background:var(--purple);color:#FFF;border:none;padding:10px 20px;cursor:pointer;" onclick="scheduleMeeting(${c.id})">Schedule Meeting</button>
+      </div>
+    </div>
+    ` : ''}
+  `;
+  
+  document.getElementById('consModalOverlay').classList.add('active');
+}
+
+function closeConsModal() {
+  document.getElementById('consModalOverlay').classList.remove('active');
+}
+
+async function updateConsStatus(id, status) {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/consultations/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    alert(data.msg);
+    closeConsModal();
+    fetchConsultations();
+  } catch (err) { console.error(err); }
+}
+
+async function scheduleMeeting(id) {
+  const meetingDate = document.getElementById('consMeetDate').value;
+  const meetingTime = document.getElementById('consMeetTime').value;
+  const meetingLink = document.getElementById('consMeetLink').value;
+  
+  if (!meetingDate || !meetingTime || !meetingLink) {
+    alert('Please fill all meeting fields (date, time, and link)');
+    return;
+  }
+  
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/consultations/${id}/meeting`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ meetingLink, meetingDate, meetingTime })
+    });
+    const data = await res.json();
+    alert(data.msg);
+    closeConsModal();
+    fetchConsultations();
+  } catch (err) { console.error(err); }
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  fetchProducts();
+  fetchNotifications();
+  fetchConsultations();
+  fetchLowStock();
+  fetchAdminBanner();
+  // Auto-refresh data every 10 seconds
+  setInterval(() => {
+    fetchProducts();
+    fetchNotifications();
+    fetchConsultations();
+    fetchLowStock();
+  }, 10000);
+});
+
+// ====== BANNER MANAGER ======
+async function fetchAdminBanner() {
+  try {
+    const res = await fetch(API_BASE + '/api/public/banner');
+    const b = await res.json();
+    if(b && Object.keys(b).length > 0) {
+      document.getElementById('bannerTitle').value = b.title || '';
+      document.getElementById('bannerSub').value = b.subtitle || '';
+      document.getElementById('bannerBtnText').value = b.button_text || '';
+      document.getElementById('bannerBtnLink').value = b.button_link || '';
+      document.getElementById('bannerBtnEn').checked = b.button_enabled;
+      document.getElementById('bannerImgUrl').value = b.image_url || '';
+      document.getElementById('bannerVidUrl').value = b.video_url || '';
+      
+      if(b.image_url) {
+        document.getElementById('bannerImgPreview').style.display = 'block';
+        document.querySelector('#bannerImgPreview img').src = b.image_url;
+      }
+      if(b.video_url) {
+        document.getElementById('bannerVidPreview').style.display = 'block';
+        document.getElementById('bannerVidPreview').src = b.video_url;
+      }
+    }
+  } catch(err){ console.error(err); }
+}
+
+async function saveBanner() {
+  const token = localStorage.getItem('marutie_token');
+  const imgFile = document.getElementById('bannerImgFile').files[0];
+  const vidFile = document.getElementById('bannerVidFile').files[0];
+  
+  const payload = {
+    title: document.getElementById('bannerTitle').value,
+    subtitle: document.getElementById('bannerSub').value,
+    button_text: document.getElementById('bannerBtnText').value,
+    button_link: document.getElementById('bannerBtnLink').value,
+    button_enabled: document.getElementById('bannerBtnEn').checked,
+    image_url: document.getElementById('bannerImgUrl').value,
+    video_url: document.getElementById('bannerVidUrl').value
+  };
+
+  try {
+    if(imgFile) {
+      const fd = new FormData(); fd.append('image', imgFile);
+      const res = await fetch(API_BASE + '/api/upload/image', { method:'POST', headers:{'Authorization':`Bearer ${token}`}, body:fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || 'Image upload failed');
+      payload.image_url = data.url;
+    }
+    if(vidFile) {
+      const fd = new FormData(); fd.append('image', vidFile);
+      const res = await fetch(API_BASE + '/api/upload/image', { method:'POST', headers:{'Authorization':`Bearer ${token}`}, body:fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || 'Video upload failed');
+      payload.video_url = data.url;
+    }
+
+    await fetch(API_BASE + '/api/admin/banner', {
+      method:'PUT', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+      body: JSON.stringify(payload)
+    });
+    alert('Banner updated successfully!');
+    fetchAdminBanner();
+  } catch(err){ 
+    console.error(err); 
+    alert('Failed to update banner: ' + err.message); 
+  }
+}
+
+function clearBannerImage() {
+  document.getElementById('bannerImgFile').value = '';
+  document.getElementById('bannerImgUrl').value = '';
+  document.getElementById('bannerImgPreview').style.display = 'none';
+  document.querySelector('#bannerImgPreview img').src = '';
+}
+
+function clearBannerVideo() {
+  document.getElementById('bannerVidFile').value = '';
+  document.getElementById('bannerVidUrl').value = '';
+  document.getElementById('bannerVidPreview').style.display = 'none';
+  document.getElementById('bannerVidPreview').src = '';
+}
+
+// ====== LOW STOCK ======
+async function fetchLowStock() {
+  const token = localStorage.getItem('marutie_token');
+  try {
+    const res = await fetch(API_BASE + '/api/admin/low-stock', { headers: { 'Authorization': `Bearer ${token}` } });
+    const items = await res.json();
+    document.getElementById('lowStockCountBadge').textContent = items.length + ' items';
+    
+    if (items.length === 0) {
+      document.getElementById('lowStockList').innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px">No low stock items</td></tr>';
+      return;
+    }
+
+    document.getElementById('lowStockList').innerHTML = items.map(item => {
+      const p = Math.min(100, Math.max(0, (item.stock / 10) * 100));
+      return `
+      <tr style="border-bottom:1px solid rgba(0,0,0,0.06)">
+        <td style="padding:16px 20px;font-weight:500;color:var(--text-main)">${item.title}</td>
+        <td style="padding:16px 20px"><span style="background:var(--off-white);padding:4px 10px;border-radius:12px;font-size:11px;color:var(--text-muted)">${item.category}</span></td>
+        <td style="padding:16px 20px;display:flex;align-items:center;gap:12px">
+          <span style="color:#b45309;font-weight:600;min-width:20px">${item.stock}</span>
+          <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="width:${p}%;height:100%;background:#d97706"></div>
+          </div>
+        </td>
+      </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error(err);
+  }
+}
+// Orders Management API Integration
+let currentOrders = [];
+
+function fetchOrders() {
+  const token = localStorage.getItem('marutie_token');
+  fetch(API_BASE + '/api/admin/orders', {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+    .then(res => res.json())
+    .then(data => {
+      currentOrders = Array.isArray(data) ? data : [];
+      renderOrders();
+    })
+    .catch(err => console.error('Error fetching orders:', err));
+}
+
+function renderOrders() {
+  const tbody = document.getElementById('fullOrderList');
+  if (currentOrders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No orders found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = currentOrders.map(o => {
+    let statusClass = 'status-pending';
+    if (o.status === 'approved' || o.status === 'completed' || o.status === 'shipped') statusClass = 'status-approved';
+    if (o.status === 'rejected') statusClass = 'status-rejected';
+
+    return `
+      <tr>
+        <td><strong>${o.order_id}</strong></td>
+        <td>
+          <div style="font-weight:600;color:var(--text-main)">${o.customer_name}</div>
+        </td>
+        <td>
+          <div style="font-size:12px;color:var(--text-light)">${o.email}<br>${o.phone}</div>
+        </td>
+        <td><strong>₹${parseFloat(o.total).toLocaleString('en-IN')}</strong></td>
+        <td><span class="status-badge ${statusClass}">${o.status}</span></td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-sm btn-edit" onclick="viewOrder(${o.id})">View Details</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function viewOrder(id) {
+  const order = currentOrders.find(o => o.id === id);
+  if (!order) return;
+
+  document.getElementById('orderModalTitle').textContent = `Order: ${order.order_id}`;
+  
+  const items = (typeof order.cart_items === 'string' ? JSON.parse(order.cart_items) : order.cart_items) || [];
+  
+  document.getElementById('orderModalBody').innerHTML = `
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size:14px; margin-bottom: 8px;">Customer & Birth Details</h3>
+      <div style="font-size:13px; color:var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg-main); padding: 16px; border-radius: 6px; border: 1px solid var(--border);">
+        <div><strong>Name:</strong> ${order.customer_name}</div>
+        <div><strong>Email:</strong> ${order.email}</div>
+        <div><strong>Phone:</strong> ${order.phone}</div>
+        <div><strong>Purpose:</strong> ${order.purpose}</div>
+        <div><strong>DOB:</strong> ${new Date(order.dob).toLocaleDateString()}</div>
+        <div><strong>Time:</strong> ${order.tob}</div>
+        <div style="grid-column: 1/-1;"><strong>Place of Birth:</strong> ${order.pob}</div>
+      </div>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <h3 style="font-size:14px; margin-bottom: 8px;">Consultation Request</h3>
+      <div style="font-size:13px; color:var(--text-muted); background: var(--blue-bg); padding: 16px; border-radius: 6px; border: 1px solid rgba(59,130,246,0.2);">
+        <div><strong>Type:</strong> ${order.consultation_type}</div>
+        <div><strong>Preferred Date:</strong> ${new Date(order.consultation_date).toLocaleDateString()}</div>
+        <div><strong>Preferred Time:</strong> ${order.consultation_time}</div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="font-size:14px; margin-bottom: 8px;">Order Items</h3>
+      <div style="border: 1px solid var(--border); border-radius: 6px; overflow: hidden;">
+        ${items.map(i => `
+          <div style="display:flex; justify-content:space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size:13px;">
+            <span>${i.icon} ${i.name}</span>
+            <strong>${i.price}</strong>
+          </div>
+        `).join('')}
+        <div style="display:flex; justify-content:space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size:13px; background: var(--bg-main);">
+          <span>Delivery / Handling</span>
+          <strong>₹${parseFloat(order.shipping_fee).toLocaleString('en-IN')}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding: 12px 16px; font-size:14px; background: #0f172a; color: #fff;">
+          <span>Total (${order.payment_method.toUpperCase()})</span>
+          <strong>₹${parseFloat(order.total).toLocaleString('en-IN')}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('orderModalFooter').innerHTML = `
+    <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="updateOrderStatus(${order.id}, 'rejected')">Reject</button>
+    <button class="btn btn-outline" onclick="updateOrderStatus(${order.id}, 'shipped')">Mark Shipped</button>
+    <button class="btn btn-dark" style="background:var(--success);" onclick="updateOrderStatus(${order.id}, 'approved')">Approve Order</button>
+    <button class="btn btn-outline" onclick="closeOrderModal()">Close</button>
+  `;
+
+  document.getElementById('orderModalOverlay').classList.add('active');
+}
+
+function closeOrderModal() {
+  document.getElementById('orderModalOverlay').classList.remove('active');
+}
+
+function updateOrderStatus(id, status) {
+  const token = localStorage.getItem('marutie_token');
+  fetch(`${API_BASE}/api/admin/orders/${id}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ status })
+  })
+    .then(res => res.json())
+    .then(data => {
+      alert(data.msg);
+      closeOrderModal();
+      fetchOrders();
+    })
+    .catch(err => console.error(err));
+}
+
+// Fetch Orders on load
+document.addEventListener('DOMContentLoaded', () => {
+  fetchOrders();
+});
+</script>
+</body>
+</html>

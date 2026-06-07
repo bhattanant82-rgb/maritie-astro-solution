@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+  <meta charset="UTF-8">
+  <title>My Dashboard - Marutie Astro Vastu</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    :root {
+      --dash-sidebar: #1A1A1A;
+      --dash-bg: #0A0A0A;
+      --dash-card: #141414;
+      --dash-border: rgba(201, 169, 110, 0.15);
+      --dash-text: rgba(255, 255, 255, 0.85);
+      --dash-muted: rgba(255, 255, 255, 0.4);
+      --gold: #C9A96E;
+    }
+    body { background: var(--dash-bg); color: var(--dash-text); font-family: var(--sans); margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; }
+    
+    /* Sidebar */
+    .sidebar { width: 260px; background: var(--dash-sidebar); border-right: 1px solid var(--dash-border); display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-header { padding: 30px 20px; border-bottom: 1px solid var(--dash-border); text-align: center; }
+    .sidebar-logo { font-family: var(--serif); font-size: 20px; color: var(--gold); letter-spacing: 2px; text-decoration: none; display: block; margin-bottom: 15px; }
+    .user-badge { display: flex; align-items: center; gap: 10px; justify-content: center; }
+    .user-avatar { width: 40px; height: 40px; background: rgba(201,169,110,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); font-size: 18px; }
+    .user-info { text-align: left; }
+    .user-name { font-size: 14px; font-weight: 500; color: #FFF; }
+    .user-email { font-size: 11px; color: var(--dash-muted); }
+    
+    .nav-list { flex: 1; overflow-y: auto; padding: 20px 0; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 25px; color: var(--dash-muted); text-decoration: none; font-size: 13px; transition: 0.2s; border-left: 2px solid transparent; cursor: pointer; }
+    .nav-item:hover { color: #FFF; background: rgba(255,255,255,0.02); }
+    .nav-item.active { color: var(--gold); border-left-color: var(--gold); background: rgba(201,169,110,0.05); }
+    .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+    
+    /* Main Content */
+    .main-content { flex: 1; overflow-y: auto; padding: 40px 50px; }
+    .section { display: none; animation: fadeIn 0.3s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .sec-title { font-family: var(--serif); font-size: 32px; color: var(--gold); font-weight: 300; margin-bottom: 5px; }
+    .sec-desc { font-size: 14px; color: var(--dash-muted); margin-bottom: 40px; }
+    
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 40px; }
+    .stat-card { background: var(--dash-card); padding: 30px; border: 1px solid var(--dash-border); position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gold); opacity: 0.5; }
+    .stat-val { font-family: var(--serif); font-size: 36px; color: #FFF; margin-bottom: 5px; }
+    .stat-label { font-size: 12px; color: var(--dash-muted); letter-spacing: 1px; text-transform: uppercase; }
+    
+    /* Tables */
+    .table-wrap { background: var(--dash-card); border: 1px solid var(--dash-border); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 16px 20px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--dash-border); }
+    th { color: var(--dash-muted); font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    
+    .badge { display: inline-block; padding: 4px 10px; font-size: 11px; border-radius: 20px; border: 1px solid; }
+    .badge-pending { border-color: rgba(234,179,8,0.3); color: #eab308; background: rgba(234,179,8,0.1); }
+    .badge-success { border-color: rgba(34,197,94,0.3); color: #22c55e; background: rgba(34,197,94,0.1); }
+    
+    .btn-join { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--gold); color: #000; text-decoration: none; font-size: 11px; font-weight: 500; border-radius: 4px; transition: 0.2s; }
+    .btn-join:hover { background: #FFF; }
+    
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 12px; color: var(--dash-muted); margin-bottom: 8px; }
+    .form-group input, .form-group select { width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--dash-border); color: #FFF; font-family: var(--sans); font-size: 14px; outline: none; transition: 0.2s; }
+    .form-group input:focus { border-color: var(--gold); }
+    .btn-save { background: var(--gold); color: #000; border: none; padding: 12px 24px; font-family: var(--sans); font-weight: 500; cursor: pointer; transition: 0.2s; }
+    .btn-save:hover { background: #FFF; }
+
+    /* Address Card */
+    .address-card { background: rgba(255,255,255,0.03); border: 1px solid var(--dash-border); padding: 20px; margin-bottom: 15px; position: relative; }
+    .address-card h4 { margin: 0 0 10px; color: var(--gold); font-size: 15px; font-weight: 400; }
+    .address-card p { margin: 0 0 5px; font-size: 13px; color: var(--dash-muted); line-height: 1.5; }
+    .address-actions { position: absolute; top: 20px; right: 20px; }
+    .btn-del { background: none; border: 1px solid rgba(239,68,68,0.3); color: rgba(239,68,68,0.8); cursor: pointer; padding: 4px 10px; font-size: 11px; transition: 0.2s; }
+    .btn-del:hover { background: rgba(239,68,68,0.1); }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <a href="../index.html" class="sidebar-logo">MARUTIE</a>
+      <div class="user-badge">
+        <div class="user-avatar" id="navAvatar">M</div>
+        <div class="user-info">
+          <div class="user-name" id="navName">User</div>
+          <div class="user-email" id="navEmail">user@example.com</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="nav-list">
+      <a class="nav-item active" onclick="switchTab('overview')"><span class="nav-icon">◈</span> Overview</a>
+      <a class="nav-item" onclick="switchTab('consultations')"><span class="nav-icon">🗓️</span> My Consultations</a>
+      <a class="nav-item" onclick="switchTab('meetings')"><span class="nav-icon">📹</span> Upcoming Meetings</a>
+      <a class="nav-item" onclick="switchTab('orders')"><span class="nav-icon">📦</span> My Orders</a>
+      <a class="nav-item" onclick="switchTab('notifications')"><span class="nav-icon">🔔</span> Notifications</a>
+      <a class="nav-item" onclick="switchTab('wishlist')"><span class="nav-icon">✨</span> Wishlist</a>
+      <a class="nav-item" onclick="switchTab('payments')"><span class="nav-icon">💳</span> Payment History</a>
+      <a class="nav-item" onclick="switchTab('addresses')"><span class="nav-icon">📍</span> Address Book</a>
+      <a class="nav-item" onclick="switchTab('profile')"><span class="nav-icon">⚙️</span> Profile & Birth Details</a>
+      <a class="nav-item" onclick="logout()" style="margin-top: 20px; color: rgba(239,68,68,0.6)"><span class="nav-icon">🚪</span> Sign Out</a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- OVERVIEW -->
+    <section id="sec-overview" class="section active">
+      <h1 class="sec-title">Dashboard Overview</h1>
+      <p class="sec-desc">Welcome back to your cosmic space.</p>
+      
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-val" id="statConsults">0</div>
+          <div class="stat-label">Active Consultations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statOrders">0</div>
+          <div class="stat-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statMeetings">0</div>
+          <div class="stat-label">Upcoming Meetings</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSULTATIONS -->
+    <section id="sec-consultations" class="section">
+      <h1 class="sec-title">My Consultations</h1>
+      <p class="sec-desc">Track all your booked astrology and vastu sessions.</p>
+      
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Booking ID</th><th>Type</th><th>Preferred Date</th><th>Status</th></tr></thead>
+          <tbody id="tbConsultations">
+            <tr><td colspan="4" style="text-align:center">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- UPCOMING MEETINGS -->
+    <section id="sec-meetings" class="section">
+      <h1 class="sec-title">Upcoming Meetings</h1>
+      <p class="sec-desc">Join your scheduled consultations via the links below.</p>
+      
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Booking ID</th><th>Meeting Date</th><th>Meeting Time</th><th>Action</th></tr></thead>
+          <tbody id="tbMeetings">
+            <tr><td colspan="4" style="text-align:center">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="sec-orders" class="section">
+      <h1 class="sec-title">My Orders</h1>
+      <p class="sec-desc">Track your gemstone and shop purchases.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order ID</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="tbOrders">
+            <tr><td colspan="4" style="text-align:center">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="sec-notifications" class="section">
+      <h1 class="sec-title">Notifications</h1>
+      <p class="sec-desc">Updates about your consultations and orders.</p>
+      <div id="notificationsContainer" style="display:flex; flex-direction:column; gap:15px;">
+        <!-- Dynamic -->
+      </div>
+    </section>
+
+    <!-- WISHLIST -->
+    <section id="sec-wishlist" class="section">
+      <h1 class="sec-title">Wishlist</h1>
+      <p class="sec-desc">Items you've saved for later.</p>
+      <div id="wishlistContainer" style="display:flex; flex-wrap:wrap; gap:20px;">
+        <!-- Dynamic -->
+      </div>
+    </section>
+
+    <!-- PAYMENT HISTORY -->
+    <section id="sec-payments" class="section">
+      <h1 class="sec-title">Payment History</h1>
+      <p class="sec-desc">Log of all your past transactions.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Transaction ID</th><th>Type</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="tbPayments">
+            <tr><td colspan="5" style="text-align:center">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADDRESSES -->
+    <section id="sec-addresses" class="section">
+      <h1 class="sec-title">Address Book</h1>
+      <p class="sec-desc">Manage your shipping and billing addresses.</p>
+      
+      <div class="form-grid" style="margin-bottom: 40px; background: rgba(255,255,255,0.02); padding: 20px; border: 1px solid var(--dash-border);">
+        <div style="grid-column: 1 / -1;"><h3 style="color:var(--gold); margin:0 0 20px; font-weight:400;">Add New Address</h3></div>
+        <div class="form-group"><input type="text" id="addrName" placeholder="Full Name"></div>
+        <div class="form-group"><input type="text" id="addrPhone" placeholder="Phone Number"></div>
+        <div class="form-group" style="grid-column: 1 / -1;"><input type="text" id="addrStreet" placeholder="Street Address"></div>
+        <div class="form-group"><input type="text" id="addrCity" placeholder="City"></div>
+        <div class="form-group"><input type="text" id="addrState" placeholder="State"></div>
+        <div class="form-group"><input type="text" id="addrZip" placeholder="ZIP / Pincode"></div>
+        <div class="form-group" style="display:flex; align-items:center; gap:10px;">
+          <input type="checkbox" id="addrDefault" style="width:auto;"> <label for="addrDefault" style="margin:0;">Set as Default</label>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <button class="btn-save" onclick="saveAddress()">Save Address</button>
+        </div>
+      </div>
+
+      <div id="addressList">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="sec-profile" class="section">
+      <h1 class="sec-title">Profile & Birth Details</h1>
+      <p class="sec-desc">Update your personal and astrological information.</p>
+      
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="profName">
+        </div>
+        <div class="form-group">
+          <label>Email Address (Read Only)</label>
+          <input type="email" id="profEmail" readonly style="opacity:0.5; cursor:not-allowed;">
+        </div>
+        <div class="form-group">
+          <label>Mobile Number</label>
+          <input type="text" id="profMobile">
+        </div>
+        <div class="form-group">
+          <label>Place of Birth</label>
+          <input type="text" id="profPob" placeholder="City, State, Country">
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" id="profDob">
+        </div>
+        <div class="form-group">
+          <label>Time of Birth</label>
+          <input type="time" id="profTob">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <button class="btn-save" onclick="updateProfile()">Save Changes</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const token = localStorage.getItem('marutie_token');
+    if (!token) window.location.href = '../index.html';
+    
+    const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+
+    // --- TAB SWITCHING ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      
+      document.getElementById('sec-' + tabId).classList.add('active');
+      event.currentTarget.classList.add('active');
+
+      if(tabId === 'consultations' || tabId === 'meetings') loadConsultations();
+      if(tabId === 'orders') loadOrders();
+      if(tabId === 'notifications') loadNotifications();
+      if(tabId === 'payments') loadPayments();
+      if(tabId === 'addresses') loadAddresses();
+      if(tabId === 'profile') loadProfile();
+      if(tabId === 'wishlist') loadWishlist();
+    }
+
+    // --- INIT ---
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProfile();
+      loadOverviewStats();
+    });
+
+    // --- LOAD PROFILE ---
+    async function loadProfile() {
+      try {
+        const res = await fetch(API_BASE + '/api/profile', { headers });
+        const data = await res.json();
+        
+        document.getElementById('navName').textContent = data.name || 'User';
+        document.getElementById('navEmail').textContent = data.email || '';
+        document.getElementById('navAvatar').textContent = (data.name || 'U')[0].toUpperCase();
+
+        document.getElementById('profName').value = data.name || '';
+        document.getElementById('profEmail').value = data.email || '';
+        document.getElementById('profMobile').value = data.mobile || '';
+        if(data.dob) document.getElementById('profDob').value = data.dob.split('T')[0];
+        document.getElementById('profTob').value = data.tob || '';
+        document.getElementById('profPob').value = data.pob || '';
+      } catch (err) { console.error(err); }
+    }
+
+    async function updateProfile() {
+      const payload = {
+        name: document.getElementById('profName').value,
+        mobile: document.getElementById('profMobile').value,
+        dob: document.getElementById('profDob').value,
+        tob: document.getElementById('profTob').value,
+        pob: document.getElementById('profPob').value
+      };
+      
+      const res = await fetch(API_BASE + '/api/profile', { method: 'PUT', headers, body: JSON.stringify(payload) });
+      if(res.ok) { alert('Profile updated successfully!'); loadProfile(); }
+      else alert('Failed to update profile.');
+    }
+
+    // --- LOAD STATS ---
+    async function loadOverviewStats() {
+      try {
+        const conRes = await fetch(API_BASE + '/api/consultations/my', { headers });
+        const ordRes = await fetch(API_BASE + '/api/orders/my', { headers });
+        
+        const consults = await conRes.json();
+        const orders = await ordRes.json();
+        
+        document.getElementById('statConsults').textContent = consults.length;
+        document.getElementById('statOrders').textContent = orders.length;
+        document.getElementById('statMeetings').textContent = consults.filter(c => c.booking_status === 'Meeting Scheduled').length;
+      } catch (e) { console.error(e); }
+    }
+
+    // --- CONSULTATIONS & MEETINGS ---
+    async function loadConsultations() {
+      try {
+        const res = await fetch(API_BASE + '/api/consultations/my', { headers });
+        const data = await res.json();
+        
+        // Consultations Tab
+        const tbody = document.getElementById('tbConsultations');
+        tbody.innerHTML = data.map(c => `
+          <tr>
+            <td>${c.booking_id}</td>
+            <td>${c.consultation_type}</td>
+            <td>${new Date(c.preferred_date).toLocaleDateString()}</td>
+            <td><span class="badge badge-${c.booking_status === 'Completed' ? 'success' : 'pending'}">${c.booking_status}</span></td>
+          </tr>
+        `).join('') || '<tr><td colspan="4">No consultations found.</td></tr>';
+
+        // Meetings Tab
+        const meetingsBody = document.getElementById('tbMeetings');
+        const meetings = data.filter(c => c.booking_status === 'Meeting Scheduled' && c.meeting_link);
+        meetingsBody.innerHTML = meetings.map(m => `
+          <tr>
+            <td>${m.booking_id}</td>
+            <td>${new Date(m.meeting_date).toLocaleDateString()}</td>
+            <td>${m.meeting_time}</td>
+            <td><a href="${m.meeting_link}" target="_blank" class="btn-join">📹 JOIN NOW</a></td>
+          </tr>
+        `).join('') || '<tr><td colspan="4">No upcoming meetings.</td></tr>';
+
+      } catch (e) { console.error(e); }
+    }
+
+    // --- ORDERS ---
+    async function loadOrders() {
+      try {
+        const res = await fetch(API_BASE + '/api/orders/my', { headers });
+        const data = await res.json();
+        document.getElementById('tbOrders').innerHTML = data.map(o => `
+          <tr>
+            <td>${o.order_id}</td>
+            <td>${new Date(o.created_at).toLocaleDateString()}</td>
+            <td>₹${o.total_amount}</td>
+            <td><span class="badge badge-pending">${o.status}</span></td>
+          </tr>
+        `).join('') || '<tr><td colspan="4">No orders found.</td></tr>';
+      } catch (e) {}
+    }
+
+    // --- PAYMENTS ---
+    async function loadPayments() {
+      try {
+        const res = await fetch(API_BASE + '/api/payments/history', { headers });
+        const data = await res.json();
+        document.getElementById('tbPayments').innerHTML = data.map(p => `
+          <tr>
+            <td>${p.tx_id}</td>
+            <td>${p.type}</td>
+            <td>${new Date(p.created_at).toLocaleDateString()}</td>
+            <td>₹${p.amount}</td>
+            <td><span class="badge badge-success">${p.status}</span></td>
+          </tr>
+        `).join('') || '<tr><td colspan="5">No payment history found.</td></tr>';
+      } catch (e) {}
+    }
+
+    // --- ADDRESSES ---
+    async function loadAddresses() {
+      try {
+        const res = await fetch(API_BASE + '/api/profile/addresses', { headers });
+        const data = await res.json();
+        document.getElementById('addressList').innerHTML = data.map(a => `
+          <div class="address-card">
+            <h4>${a.name} ${a.is_default ? '<span style="font-size:10px; background:var(--gold); color:#000; padding:2px 6px; border-radius:10px; margin-left:10px;">DEFAULT</span>' : ''}</h4>
+            <p>${a.street}, ${a.city}</p>
+            <p>${a.state} - ${a.zip}, ${a.country}</p>
+            <p style="margin-top:5px; color:#FFF;">📞 ${a.phone}</p>
+            <div class="address-actions">
+              <button class="btn-del" onclick="deleteAddress(${a.id})">Delete</button>
+            </div>
+          </div>
+        `).join('') || '<div style="color:var(--dash-muted)">No addresses saved.</div>';
+      } catch (e) {}
+    }
+
+    // --- NOTIFICATIONS ---
+    async function loadNotifications() {
+      try {
+        const res = await fetch(API_BASE + '/api/profile/notifications', { headers });
+        const data = await res.json();
+        document.getElementById('notificationsContainer').innerHTML = data.map(n => `
+          <div style="background:var(--dash-card); border:1px solid var(--dash-border); padding:20px;">
+            <div style="color:var(--gold); font-size:15px; margin-bottom:5px;">${n.title}</div>
+            <div style="color:#FFF; font-size:13px; line-height:1.5; margin-bottom:10px;">${n.message}</div>
+            <div style="color:var(--dash-muted); font-size:11px;">${new Date(n.created_at).toLocaleString()}</div>
+          </div>
+        `).join('') || '<div style="color:var(--dash-muted)">No notifications yet.</div>';
+      } catch (e) {}
+    }
+
+    async function saveAddress() {
+      const payload = {
+        name: document.getElementById('addrName').value,
+        phone: document.getElementById('addrPhone').value,
+        street: document.getElementById('addrStreet').value,
+        city: document.getElementById('addrCity').value,
+        state: document.getElementById('addrState').value,
+        zip: document.getElementById('addrZip').value,
+        is_default: document.getElementById('addrDefault').checked
+      };
+      const res = await fetch(API_BASE + '/api/profile/addresses', { method: 'POST', headers, body: JSON.stringify(payload) });
+      if(res.ok) { 
+        alert('Address saved!'); 
+        ['addrName','addrPhone','addrStreet','addrCity','addrState','addrZip'].forEach(id => document.getElementById(id).value = '');
+        loadAddresses(); 
+      } else alert('Failed to save address.');
+    }
+
+    async function deleteAddress(id) {
+      if(!confirm('Delete this address?')) return;
+      const res = await fetch(API_BASE + '/api/profile/addresses/'+id, { method: 'DELETE', headers });
+      if(res.ok) loadAddresses();
+    }
+
+    // --- WISHLIST ---
+    function loadWishlist() {
+      const list = JSON.parse(localStorage.getItem('marutie_wishlist') || '[]');
+      const container = document.getElementById('wishlistContainer');
+      if(list.length === 0) {
+        container.innerHTML = '<div style="color:var(--dash-muted)">Your wishlist is empty.</div>';
+        return;
+      }
+      container.innerHTML = list.map(item => `
+        <div style="background:var(--dash-card); border:1px solid var(--dash-border); padding:20px; width:200px; text-align:center;">
+          <div style="font-size:32px; margin-bottom:10px;">✨</div>
+          <div style="font-size:14px; margin-bottom:5px; color:#FFF;">${item.name}</div>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:15px;">${item.price}</div>
+          <button style="background:var(--gold); color:#000; border:none; padding:6px 12px; font-size:11px; cursor:pointer;" onclick="alert('Item moved to cart!')">Move to Cart</button>
+        </div>
+      `).join('');
+    }
+
+    function logout() {
+      localStorage.removeItem('marutie_token');
+      localStorage.removeItem('marutie_user');
+      window.location.href = '../index.html';
+    }
+  </script>
+</body>
+</html>

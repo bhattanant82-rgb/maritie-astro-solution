@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+  <meta charset="UTF-8">
+  <title>Booking Confirmed - Marutie Astro Vastu</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    body { background: var(--cream); font-family: var(--sans); display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    .success-card { background: var(--white); padding: 60px 40px; text-align: center; max-width: 500px; width: 100%; border: 1px solid rgba(201,169,110,0.2); }
+    .icon { font-size: 48px; color: var(--gold); margin-bottom: 20px; }
+    h1 { font-family: var(--serif); font-size: 32px; color: var(--dark); font-weight: 300; margin-bottom: 15px; }
+    .msg { font-size: 15px; color: var(--text2); line-height: 1.6; margin-bottom: 30px; }
+    .booking-id { display: inline-block; background: var(--off-white); padding: 10px 20px; border: 1px dashed var(--gold); font-family: monospace; font-size: 18px; color: var(--dark); margin-bottom: 40px; }
+    .btn-group { display: flex; gap: 15px; justify-content: center; }
+    .btn { padding: 12px 24px; text-decoration: none; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; font-weight: 500; transition: 0.2s; }
+    .btn-main { background: var(--dark); color: var(--gold); }
+    .btn-main:hover { background: #000; }
+    .btn-alt { border: 1px solid var(--dark); color: var(--dark); }
+    .btn-alt:hover { background: var(--off-white); }
+  </style>
+</head>
+<body>
+  <div class="success-card">
+    <div class="icon">✨</div>
+    <h1>Your Cosmic Journey Has Begun</h1>
+    <p class="msg">
+      Thank you for choosing Marutie Astro Vastu Solution.<br><br>
+      Your consultation request has been successfully received and your payment is confirmed. Our experts will review your details and send your meeting information shortly.
+    </p>
+    <div class="booking-id" id="bookingIdDisplay">CONS-XXXXX</div>
+    
+    <div class="btn-group">
+      <a href="dashboard.html" class="btn btn-main">View My Consultation</a>
+      <a href="../index.html" class="btn btn-alt">Return Home</a>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const bid = localStorage.getItem('successBookingId');
+      if (bid) {
+        document.getElementById('bookingIdDisplay').textContent = bid;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+  <meta charset="UTF-8">
+  <title>Complete Payment - Marutie Astro Vastu</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    body { background: var(--off-white); font-family: var(--sans); }
+    .checkout-wrap { max-width: 800px; margin: 80px auto; display: grid; grid-template-columns: 1fr 350px; gap: 40px; }
+    .checkout-main { background: var(--white); padding: 40px; border: 1px solid rgba(201,169,110,0.2); }
+    .summary-box { background: var(--dark); color: var(--white); padding: 30px; position: sticky; top: 40px; }
+    .title { font-family: var(--serif); font-size: 28px; margin-bottom: 20px; color: var(--gold); }
+    .detail-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 14px; color: rgba(255,255,255,0.7); }
+    .detail-row strong { color: var(--white); font-weight: 500; }
+    .total-row { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 20px; color: var(--gold); }
+    
+    .payment-methods { display: flex; gap: 15px; margin-bottom: 30px; }
+    .payment-method { flex: 1; border: 1px solid rgba(0,0,0,0.1); padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .payment-method.active { border-color: var(--gold); background: rgba(201,169,110,0.05); }
+    
+    .btn-pay { display: block; width: 100%; background: var(--gold); color: var(--dark); text-align: center; padding: 15px; text-decoration: none; font-weight: 500; letter-spacing: 1px; border: none; cursor: pointer; transition: 0.2s; }
+    .btn-pay:hover { background: #b8975e; }
+  </style>
+</head>
+<body>
+  <div class="checkout-wrap">
+    <div class="checkout-main">
+      <h2 style="font-family: var(--serif); font-size: 32px; margin-bottom: 30px;">Payment Method</h2>
+      
+      <div class="payment-methods">
+        <div class="payment-method active" data-method="upi" onclick="selectPayment('upi')">
+          <div style="font-size: 24px; margin-bottom: 10px;">📱</div>
+          <div>UPI (Test)</div>
+        </div>
+        <div class="payment-method" data-method="razorpay" onclick="selectPayment('razorpay')">
+          <div style="font-size: 24px; margin-bottom: 10px;">💳</div>
+          <div>Razorpay (Test)</div>
+        </div>
+      </div>
+      
+      <p style="font-size: 14px; color: var(--text3); margin-bottom: 30px; line-height: 1.6;">
+        You are in test mode. No actual charges will be made. Approving the payment will securely confirm your booking.
+      </p>
+      
+      <button class="btn-pay" id="btnPay" onclick="processPayment()">Complete Payment (₹100)</button>
+    </div>
+    
+    <div class="summary-box">
+      <h3 class="title">Booking Summary</h3>
+      
+      <div id="bookingDetails">
+        <!-- Injected via JS -->
+      </div>
+      
+      <div class="total-row">
+        <span>Total Fee</span>
+        <span>₹100.00</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedPayment = 'upi';
+    let consultationData = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const dataStr = localStorage.getItem('pendingConsultation');
+      if (!dataStr) {
+        alert('No pending booking found.');
+        window.location.href = '../index.html';
+        return;
+      }
+      consultationData = JSON.parse(dataStr);
+      
+      document.getElementById('bookingDetails').innerHTML = `
+        <div class="detail-row"><span>Type</span> <strong>${consultationData.consultationType}</strong></div>
+        <div class="detail-row"><span>Name</span> <strong>${consultationData.name}</strong></div>
+        <div class="detail-row"><span>Date</span> <strong>${consultationData.preferredDate}</strong></div>
+        <div class="detail-row"><span>Time</span> <strong>${consultationData.preferredTime}</strong></div>
+      `;
+    });
+
+    function selectPayment(method) {
+      selectedPayment = method;
+      document.querySelectorAll('.payment-method').forEach(el => el.classList.remove('active'));
+      document.querySelector(`.payment-method[data-method="${method}"]`).classList.add('active');
+    }
+
+    async function processPayment() {
+      const btn = document.getElementById('btnPay');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+
+      try {
+        const token = localStorage.getItem('marutie_token');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+
+        // 1. Create Consultation
+        const createRes = await fetch(API_BASE + '/api/consultations', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(consultationData)
+        });
+        const createData = await createRes.json();
+        
+        if (!createRes.ok) throw new Error(createData.msg || 'Error creating booking');
+        
+        const consultationId = createData.consultation.id;
+        const bookingId = createData.consultation.booking_id;
+
+        // 2. Mock Payment Delay
+        await new Promise(r => setTimeout(r, 1500));
+
+        // 3. Verify Payment
+        const verifyRes = await fetch(`${API_BASE}/api/consultations/${consultationId}/verify-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ method: selectedPayment, transactionId: 'TXN_' + Math.floor(Math.random()*1000000) })
+        });
+        
+        if (!verifyRes.ok) throw new Error('Payment verification failed');
+
+        // Success
+        localStorage.removeItem('pendingConsultation');
+        localStorage.setItem('successBookingId', bookingId);
+        window.location.href = 'consultation-success.html';
+
+      } catch (err) {
+        console.error(err);
+        alert(err.message);
+        btn.disabled = false;
+        btn.textContent = 'Complete Payment (₹100)';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sacred Shop | MARUTIE Astro Vastu Solution</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+<nav id="mainNav">
+  <div class="nav-inner">
+    <a href="../index.html" class="logo">
+      <div class="logo-mark">M</div>
+      <div class="logo-text"><span>MARUTIE</span><span>Astro Vastu Solution</span></div>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#services">Services</a>
+      <a href="shop.html">Shop</a>
+      <a href="../index.html#booking">Book</a>
+      <a href="../index.html#contact">Contact</a>
+      <button class="cart-btn" onclick="toggleCart()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <a href="#" class="nav-cta" onclick="openModal(event,'login')">Sign In</a>
+    </div>
+    <button class="nav-hamburger" id="hamburger" onclick="toggleMobileNav()"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <h1>Sacred <em>Shop</em></h1>
+  <p>Curated spiritual products for your healing and transformation journey.</p>
+</div>
+
+<section style="padding:60px 5%;background:var(--white)">
+  <div class="section-inner">
+    <!-- FILTERS -->
+    <div class="shop-filters">
+      <div class="filter-group">
+        <label>Category</label>
+        <select onchange="filterProducts(this.value)">
+          <option value="all">All Products</option>
+          <option value="Crystal">Crystals</option>
+          <option value="Book">Books</option>
+          <option value="Healing">Healing</option>
+          <option value="Vastu">Vastu</option>
+          <option value="Journal">Journals</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Sort By</label>
+        <select>
+          <option>Featured</option>
+          <option>Price: Low to High</option>
+          <option>Price: High to Low</option>
+          <option>Best Sellers</option>
+        </select>
+      </div>
+      <div class="shop-search">
+        <input type="text" placeholder="Search products..." oninput="searchProducts(this.value)">
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="products-grid-full" id="productsGrid">
+      <div style="grid-column:1/-1;text-align:center;padding:40px;color:#64748b;font-size:14px;">Loading products...</div>
+    </div>
+  </div>
+</section>
+
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header"><h3>Your Cart</h3><button class="cart-close" onclick="toggleCart()">✕</button></div>
+  <div class="cart-items" id="cartItems"><div class="cart-empty"><span>🛒</span><p>Your cart is empty</p></div></div>
+  <div class="cart-footer" id="cartFooter" style="display:none">
+    <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+    <button class="cart-checkout" onclick="window.location.href='checkout.html'">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 class="modal-title">Welcome Back</h2>
+    <p class="modal-sub">Sign in to access your dashboard.</p>
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="modal-tab" onclick="switchTab('register')">Create Account</button>
+    </div>
+    <div class="modal-form active" id="loginForm">
+      <div class="modal-input-group"><label>Email</label><input type="email" id="loginEmail" placeholder="your@email.com"></div>
+      <div class="modal-input-group"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+      <button class="modal-btn" onclick="handleLogin()">Sign In</button>
+    </div>
+    <div class="modal-form" id="registerForm">
+      <div class="modal-input-group"><label>Name</label><input type="text" id="regName" placeholder="Your Name"></div>
+      <div class="modal-input-group"><label>Email</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
+      <div class="modal-input-group"><label>Password</label><input type="password" id="regPass" placeholder="Min 6 characters"></div>
+      <button class="modal-btn" onclick="handleRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <a href="../index.html" class="logo">
+      <div class="logo-mark">M</div>
+      <div class="logo-text"><span style="color:rgba(255,255,255,0.8)">MARUTIE</span><span>Astro Vastu Solution</span></div>
+    </a>
+    <div class="footer-links">
+      <a href="../index.html#about">About</a><a href="../index.html#services">Services</a>
+      <a href="shop.html">Shop</a><a href="../index.html#booking">Book</a>
+    </div>
+    <div class="footer-copy">© 2025 MARUTIE Astro Vastu Solution</div>
+  </div>
+</footer>
+
+<div class="notif" id="notif"></div>
+<script src="../js/main.js"></script>
+<script>
+let allProducts = [];
+
+// Fetch products from the real API
+async function loadProducts() {
+  const grid = document.getElementById('productsGrid');
+  try {
+    const res = await fetch(API_BASE + '/api/products');
+    const data = await res.json();
+    allProducts = Array.isArray(data) ? data : [];
+    renderShopProducts(allProducts);
+  } catch (err) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#ef4444;">Could not load products. Make sure the server is running.</div>';
+    console.error(err);
+  }
+}
+
+function renderShopProducts(products) {
+  const grid = document.getElementById('productsGrid');
+
+  if (products.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:#64748b;font-size:15px;">No products available yet. Check back soon!</div>';
+    return;
+  }
+
+  grid.innerHTML = products.map(p => {
+    const imgSrc = p.image_path
+      ? (p.image_path.startsWith('http') ? p.image_path : `${API_BASE}${p.image_path}`)
+      : '';
+    const emoji = p.description && p.description.length <= 4 ? p.description : '🛍️';
+    const imgHtml = imgSrc
+      ? `<img src="${imgSrc}" alt="${p.title}" style="width:100%;height:100%;object-fit:cover;">`
+      : emoji;
+
+    let priceHtml = `₹${parseFloat(p.price).toLocaleString('en-IN')}`;
+    if (p.discount > 0) {
+      const original = Math.round(p.price / (1 - p.discount / 100));
+      priceHtml = `<s>₹${original.toLocaleString('en-IN')}</s>₹${parseFloat(p.price).toLocaleString('en-IN')}`;
+    }
+
+    return `
+      <div class="product-card" data-category="${p.category}">
+        <div class="product-img">${imgHtml}<button class="product-wishlist" onclick="toggleWishlist(this)">♡</button></div>
+        <div class="product-info">
+          <div class="product-category">${p.category}</div>
+          <div class="product-name">${p.title}</div>
+          <div class="product-price">${priceHtml}</div>
+          <button class="product-add" onclick="addToCart('${p.title.replace(/'/g, "\\'")}','₹${parseFloat(p.price).toLocaleString('en-IN')}','${emoji}')">Add to Cart</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterProducts(cat) {
+  if (cat === 'all') {
+    renderShopProducts(allProducts);
+  } else {
+    renderShopProducts(allProducts.filter(p => p.category === cat));
+  }
+}
+
+function searchProducts(q) {
+  const query = q.toLowerCase();
+  renderShopProducts(allProducts.filter(p => p.title.toLowerCase().includes(query)));
+}
+
+// Load on page ready
+document.addEventListener('DOMContentLoaded', loadProducts);
+</script>
+</body>
+</html>

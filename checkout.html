@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+const API_BASE = window.location.hostname === "localhost" 
+  ? " + API_BASE + "" 
+  : "https://YOUR_RENDER_BACKEND_URL";
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Checkout | MARUTIE Astro Vastu Solution</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  :root {
+    --gold: #C9A96E;
+    --gold-dark: #9C7A42;
+    --dark: #0F0E0B;
+    --white: #FAFAF8;
+    --off-white: #F5F3EE;
+    --text: #2C2A24;
+    --text2: #5C5A52;
+    --border: rgba(201,169,110,0.3);
+  }
+  body { background: var(--off-white); font-family: 'Outfit', sans-serif; color: var(--text); }
+  
+  .checkout-container { max-width: 1200px; margin: 100px auto 60px; padding: 0 5%; display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; }
+  
+  .checkout-header { text-align: center; margin-bottom: 40px; grid-column: 1 / -1; }
+  .checkout-header h1 { font-family: 'Playfair Display', serif; font-size: 40px; color: var(--dark); font-weight: 400; }
+  .checkout-header h1 em { font-style: italic; color: var(--gold); }
+  
+  .checkout-section { background: var(--white); border: 1px solid var(--border); padding: 32px; margin-bottom: 24px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--dark); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-weight: 400; }
+  .section-title span { width: 32px; height: 32px; background: rgba(201,169,110,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--gold); }
+  
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text2); margin-bottom: 8px; font-weight: 500; }
+  .form-control { width: 100%; padding: 12px 16px; background: var(--off-white); border: 1px solid rgba(44,42,36,0.12); font-family: 'Outfit', sans-serif; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .form-control:focus { border-color: var(--gold); }
+  
+  /* Order Summary Panel */
+  .summary-panel { background: var(--dark); color: var(--white); padding: 32px; position: sticky; top: 100px; }
+  .summary-title { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--gold); margin-bottom: 24px; font-weight: 400; }
+  
+  .summary-items { max-height: 300px; overflow-y: auto; margin-bottom: 24px; padding-right: 8px; }
+  .summary-item { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .summary-item-img { width: 50px; height: 50px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+  .summary-item-info { flex: 1; }
+  .summary-item-title { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--white); margin-bottom: 4px; }
+  .summary-item-price { font-size: 13px; color: var(--gold); font-weight: 300; }
+  
+  .summary-row { display: flex; justify-content: space-between; font-size: 14px; color: rgba(255,255,255,0.6); margin-bottom: 12px; }
+  .summary-row.total { font-size: 20px; color: var(--gold); font-family: 'Playfair Display', serif; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px; margin-top: 16px; font-weight: 400; }
+  
+  .payment-methods { display: flex; gap: 12px; margin-bottom: 24px; margin-top: 8px; }
+  .payment-method { flex: 1; padding: 12px; border: 1px solid rgba(255,255,255,0.2); text-align: center; font-size: 12px; color: rgba(255,255,255,0.7); cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+  .payment-method.active { border-color: var(--gold); color: var(--gold); background: rgba(201,169,110,0.1); }
+  
+  .btn-submit { width: 100%; padding: 16px; background: var(--gold); color: var(--dark); border: none; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; font-family: 'Outfit', sans-serif; transition: all 0.3s; font-weight: 600; }
+  .btn-submit:hover { background: var(--white); }
+  .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Success Modal */
+  .success-overlay { position: fixed; inset: 0; background: rgba(15,14,11,0.9); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+  .success-overlay.active { display: flex; }
+  .success-modal { background: var(--white); max-width: 500px; width: 100%; padding: 48px; text-align: center; border: 1px solid var(--border); animation: fadeUp 0.4s ease; }
+  .success-icon { font-size: 48px; margin-bottom: 24px; animation: float 3s ease-in-out infinite; }
+  .success-title { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--dark); margin-bottom: 16px; font-weight: 400; }
+  .success-text { font-size: 15px; color: var(--text2); line-height: 1.6; margin-bottom: 32px; }
+  .order-id-badge { display: inline-block; background: var(--off-white); border: 1px dashed var(--gold); padding: 8px 16px; font-size: 14px; color: var(--dark); font-weight: 600; letter-spacing: 1px; margin-bottom: 32px; }
+
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media(max-width: 900px) {
+    .checkout-container { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="mainNav" style="background: var(--white); box-shadow: 0 2px 20px rgba(0,0,0,0.05);">
+  <div class="nav-inner" style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 5%;">
+    <a href="../index.html" style="display: flex; align-items: center; gap: 14px; text-decoration: none;">
+      <div style="width: 44px; height: 44px; border: 1.5px solid var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 18px; color: var(--gold); font-weight: 600; letter-spacing: 1px;">M</div>
+      <div style="display: flex; flex-direction: column; line-height: 1.1;">
+        <span style="font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 600; color: var(--dark); letter-spacing: 2px;">MARUTIE</span>
+        <span style="font-size: 9px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; font-weight: 400;">Astro Vastu Solution</span>
+      </div>
+    </a>
+    <a href="../index.html" style="font-size: 12px; color: var(--text2); text-decoration: none; letter-spacing: 1.5px; text-transform: uppercase;">← Back to Home</a>
+  </div>
+</nav>
+
+<div class="checkout-container">
+  <div class="checkout-header">
+    <h1>Secure <em>Checkout</em></h1>
+  </div>
+
+  <div class="checkout-forms">
+    <div class="checkout-section">
+      <h2 class="section-title"><span>1</span> Customer Details</h2>
+      <div class="form-row">
+        <div class="form-group"><label>Full Name</label><input type="text" id="custName" class="form-control" placeholder="Amit Sharma"></div>
+        <div class="form-group"><label>Email Address</label><input type="email" id="custEmail" class="form-control" placeholder="amit@example.com"></div>
+      </div>
+      <div class="form-group"><label>Phone Number</label><input type="tel" id="custPhone" class="form-control" placeholder="+91 98765 43210"></div>
+    </div>
+
+    <div class="checkout-section">
+      <h2 class="section-title"><span>2</span> Birth Details</h2>
+      <div class="form-row">
+        <div class="form-group"><label>Date of Birth</label><input type="date" id="custDob" class="form-control"></div>
+        <div class="form-group"><label>Time of Birth</label><input type="time" id="custTob" class="form-control"></div>
+      </div>
+      <div class="form-group"><label>Place of Birth</label><input type="text" id="custPob" class="form-control" placeholder="City, State, Country"></div>
+    </div>
+
+    <div class="checkout-section">
+      <h2 class="section-title"><span>3</span> Consultation Booking</h2>
+      <div class="form-group">
+        <label>Primary Purpose</label>
+        <select id="custPurpose" class="form-control">
+          <option value="Career">Career / Job</option>
+          <option value="Business">Business / Finance</option>
+          <option value="Marriage">Marriage / Relationship</option>
+          <option value="Health">Health / Well-being</option>
+          <option value="Education">Education / Studies</option>
+          <option value="Other">Other / General</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Preferred Date</label><input type="date" id="consultDate" class="form-control"></div>
+        <div class="form-group">
+          <label>Preferred Time</label>
+          <select id="consultTime" class="form-control">
+            <option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option>
+            <option>02:00 PM</option><option>03:00 PM</option><option>04:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Consultation Type</label>
+        <select id="consultType" class="form-control">
+          <option>Astrology Consultation</option>
+          <option>Vastu Consultation</option>
+          <option>Kundli Reading</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="checkout-summary">
+    <div class="summary-panel">
+      <h2 class="summary-title">Order Summary</h2>
+      
+      <div class="summary-items" id="summaryItems">
+        <!-- Items injected by JS -->
+      </div>
+      
+      <div class="summary-row"><span>Subtotal</span><span id="summSubtotal">₹0</span></div>
+      <div class="summary-row"><span>Delivery / Handling</span><span>₹49</span></div>
+      <div class="summary-row total"><span>Total</span><span id="summTotal">₹0</span></div>
+      
+      <div style="margin-top: 32px;">
+        <div style="font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 8px;">Payment Method</div>
+        <div class="payment-methods" id="paymentMethods">
+          <div class="payment-method active" data-method="upi" onclick="selectPayment('upi')">UPI</div>
+          <div class="payment-method" data-method="cod" onclick="selectPayment('cod')">COD</div>
+          <div class="payment-method" data-method="bank" onclick="selectPayment('bank')">Bank (Test)</div>
+        </div>
+      </div>
+      
+      <button class="btn-submit" id="btnPlaceOrder" onclick="placeOrder()">Place Order Securely</button>
+      <div style="text-align: center; margin-top: 16px; font-size: 11px; color: rgba(255,255,255,0.3);">🔒 256-bit SSL Encrypted Transaction</div>
+    </div>
+  </div>
+</div>
+
+<!-- Success Modal -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-modal">
+    <div class="success-icon">🔮</div>
+    <h2 class="success-title">Your Request Has Been Accepted</h2>
+    <p class="success-text">Thank you for trusting Marutie Astro Vastu Solution.<br>Your details have been securely received and are now under expert review.</p>
+    <div class="order-id-badge" id="successOrderId">ORD-XXXXXX</div>
+    <button class="btn-submit" style="background: var(--dark); color: var(--gold);" onclick="window.location.href='../index.html'">Return to Home</button>
+  </div>
+</div>
+
+<script>
+  let cart = [];
+  let subtotal = 0;
+  const shippingFee = 49;
+  let selectedPayment = 'upi';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadCart();
+    
+    // Auto-fill details if user is logged in
+    const userStr = localStorage.getItem('marutie_user');
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      document.getElementById('custName').value = user.name || '';
+      document.getElementById('custEmail').value = user.email || '';
+    }
+  });
+
+  function loadCart() {
+    cart = JSON.parse(localStorage.getItem('marutie_cart') || '[]');
+    const container = document.getElementById('summaryItems');
+    
+    if (cart.length === 0) {
+      container.innerHTML = '<div style="color:rgba(255,255,255,0.4);font-size:13px;text-align:center;padding:20px;">Your cart is empty. Booking consultation only.</div>';
+      subtotal = 0;
+    } else {
+      subtotal = cart.reduce((acc, item) => {
+        const p = parseFloat(item.price.replace(/[^0-9.]/g, ''));
+        return acc + (isNaN(p) ? 0 : p);
+      }, 0);
+      
+      container.innerHTML = cart.map(item => `
+        <div class="summary-item">
+          <div class="summary-item-img">${item.icon}</div>
+          <div class="summary-item-info">
+            <div class="summary-item-title">${item.name}</div>
+            <div class="summary-item-price">${item.price}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    const total = subtotal + shippingFee;
+    document.getElementById('summSubtotal').textContent = `₹${subtotal.toLocaleString('en-IN')}`;
+    document.getElementById('summTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+  }
+
+  function selectPayment(method) {
+    selectedPayment = method;
+    document.querySelectorAll('.payment-method').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.payment-method[data-method="${method}"]`).classList.add('active');
+  }
+
+  async function placeOrder() {
+    const data = {
+      customerName: document.getElementById('custName').value.trim(),
+      email: document.getElementById('custEmail').value.trim(),
+      phone: document.getElementById('custPhone').value.trim(),
+      dob: document.getElementById('custDob').value,
+      tob: document.getElementById('custTob').value,
+      pob: document.getElementById('custPob').value.trim(),
+      purpose: document.getElementById('custPurpose').value,
+      consultationDate: document.getElementById('consultDate').value,
+      consultationTime: document.getElementById('consultTime').value,
+      consultationType: document.getElementById('consultType').value,
+      cartItems: cart,
+      subtotal: subtotal,
+      shippingFee: shippingFee,
+      total: subtotal + shippingFee,
+      paymentMethod: selectedPayment
+    };
+
+    // Validation
+    if (!data.customerName || !data.email || !data.phone || !data.dob || !data.tob || !data.pob || !data.consultationDate) {
+      alert('Please fill in all required customer, birth, and consultation details.');
+      return;
+    }
+
+    const btn = document.getElementById('btnPlaceOrder');
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+
+    try {
+      const res = await fetch(API_BASE + '/api/orders/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      const result = await res.json();
+      
+      if (result.success) {
+        localStorage.removeItem('marutie_cart'); // Clear cart
+        document.getElementById('successOrderId').textContent = result.order.order_id;
+        document.getElementById('successOverlay').classList.add('active');
+      } else {
+        alert(result.msg || 'Error processing order. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Place Order Securely';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error while processing checkout.');
+      btn.disabled = false;
+      btn.textContent = 'Place Order Securely';
+    }
+  }
+</script>
+</body>
+</html>
